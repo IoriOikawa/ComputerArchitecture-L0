@@ -51,4 +51,4 @@ I would like to thank Valerie "Siyuan" Feng at Drew to let me practice and exami
 
 I would like to thank Arts Suraimu from nVidia to cover the part on parallel/matrix processing unit with newest technologies. Students love that, and I love you sister.
 
-Lastly... I would like to thank b1f6c1c4 to open the gate for me. A lot of distructive things happened throughout these years, but I decide to cherish the good parts, as the good parts of you will be shining in my code in verilog, blinking on my PCBs in the dark, regardless you are turning away. Learn to love is harder than learn to control. I wish you will complete that sooner than later.
+Lastly... I would like to thank b1f6c1c4 to open the gate for me. A lot of distructive things happened throughout these years, but I decide to cherish the good parts, as the good parts of you will be shining in my code in verilog, blinking on my PCBs in the dark, regardless you are turning away. Learn to love is harder than learn to control. I wish you will learn it sooner than later.
