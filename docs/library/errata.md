@@ -29,6 +29,7 @@ The text above the formula on [Chapter 2, page 18](../assets/materials/f25-ch02.
 
 - **AND immediate.** The opcode, registers and immediate fields on [Chapter 3, page 33](../assets/materials/f25-ch03.pdf#page=33) spell `x5C3C`. The displayed `x5C2C` encodes a different immediate, `#12`. The intended `11100` is the signed five-bit value `#-4`.
 - **PC-relative operands.** The load and branch examples on [Chapter 3, pages 35–38](../assets/materials/f25-ch03.pdf#page=35) use the PC value after fetch. The 9-bit offset range is −256 through 255 words from that value. Use this range when reading the comparison with `JMP` on [Chapter 4, page 50](../assets/materials/f25-ch04.pdf#page=50).
+- **Base-register loads and stores.** The `STR` bit diagram on [Fall 2024 LC-3 instructions, page 23](../assets/materials/f24-lc3-instructions.pdf#page=23) shows the correct opcode `0111`. The bullet below it gives `0110`, which belongs to `LDR`. The six-bit offsets on pages 21 and 23 run from −32 through 31 and are added to the value in the base register. [LC-3 instruction reference](https://www.cs.colostate.edu/~cs270/.Fall18/resources/PattPatelAppA.pdf#page=4)
 - **Trap vector.** On [Chapter 3, page 39](../assets/materials/f25-ch03.pdf#page=39), `x0025` is the table entry for the halt service. It contains the address where the handler starts.
 
 ## LC-3 assembly notation
