@@ -329,46 +329,91 @@
     scan: [0, 1, 2, 3, 4, 5, 6],
     reuse: [0, 0, 0, 0],
     conflict: [0, 16, 0, 16, 0, 16],
+    thirdBlock: [0, 16, 0, 32, 16],
   };
+  const cacheLineCount = 4;
+  const cacheBlockBytes = 4;
+
+  function replayCache(addresses, ways) {
+    const setCount = cacheLineCount / ways;
+    const sets = Array.from({ length: setCount }, () => Array(ways).fill(null));
+    const reads = addresses.map((address, readIndex) => {
+      const block = Math.floor(address / cacheBlockBytes);
+      const setIndex = block % setCount;
+      const tag = Math.floor(block / setCount);
+      const set = sets[setIndex];
+
+      const hitWay = set.findIndex((line) => line?.tag === tag);
+      const hit = hitWay !== -1;
+      let way = hit ? hitWay : set.indexOf(null);
+      if (way === -1) {
+        way = set.reduce((oldest, line, index) => {
+          return line.lastRead < set[oldest].lastRead ? index : oldest;
+        }, 0);
+      }
+
+      const evicted = hit ? null : (set[way]?.block ?? null);
+      set[way] = { block, tag, lastRead: readIndex };
+      return { setIndex, way, hit, evicted };
+    });
+    return { sets, reads };
+  }
+
+  function cacheLayout(title, { sets, reads }) {
+    const panel = element("div");
+    const latest = reads.at(-1);
+    const headings = ["Set", ...sets[0].map((_, way) => "Way " + way)];
+    const rows = sets.map((set, index) => [
+      index, ...set.map((line) => line ? "Block " + line.block + " · tag " + line.tag : "Empty"),
+    ]);
+    const hits = reads.filter((read) => read.hit).length;
+    panel.append(
+      table(title, headings, rows,
+        (row, column) => row === latest?.setIndex && (column === 0 || column === latest.way + 1)
+          ? "active" : undefined),
+      element("p", "Hits " + hits + " · Misses " + (reads.length - hits), "course-cache__counts"),
+    );
+    return panel;
+  }
+
+  function cacheReadStatus(name, read) {
+    const location = "set " + read.setIndex + ", way " + read.way + ".";
+    if (read.hit) return name + " cache hits in " + location;
+    const change = read.evicted === null ? "fills an empty line" : "evicts block " + read.evicted;
+    return name + " cache misses and " + change + " in " + location;
+  }
 
   function initCache(root) {
     const view = labView(root);
+    view.controls.after(view.status);
     const choice = select(view.controls, "Read pattern", [
       ["scan", "Scan BANANA and its final zero"], ["reuse", "Read address 0 four times"],
       ["conflict", "Alternate addresses 0 and 16"],
+      ["thirdBlock", "Read 0, 16, 0, 32, 16"],
     ], () => reset());
     const length = () => cacheTraces[choice.value].length;
     const reset = stepper(view, "Read next byte", length, (step) => {
       const addresses = cacheTraces[choice.value];
-      const lines = Array(4).fill(null);
-      let hits = 0;
-      let result = "Empty cache. Predict what happens on the first read.";
-      let lineIndex = -1;
-      for (const address of addresses.slice(0, step)) {
-        const block = Math.floor(address / 4);
-        lineIndex = block % lines.length;
-        const tag = Math.floor(block / lines.length);
-        const previous = lines[lineIndex];
-        const hit = previous?.tag === tag;
-        if (hit) hits += 1;
-        lines[lineIndex] = { block, tag };
-        const outcome = hit ? "hit." : previous === null ? "miss, fill an empty line."
-          : "miss, replace block " + previous.block + ".";
-        result = "Address " + address + " → line " + lineIndex + ": " + outcome;
-      }
-      const misses = step - hits;
-      const rows = lines.map((line, index) => line
-        ? [index, line.tag, (line.block * 4) + "–" + (line.block * 4 + 3)]
-        : [index, "—", "Empty"]);
+      const processed = addresses.slice(0, step);
+      const direct = replayCache(processed, 1);
+      const twoWay = replayCache(processed, 2);
+      const layouts = element("div", undefined, "course-cache__layouts");
+      layouts.append(cacheLayout("Direct-mapped", direct), cacheLayout("Two-way set-associative", twoWay));
+
+      const outcome = (read) => read ? (read.hit ? "Hit" : "Miss") : "—";
+      const rows = addresses.map((address, index) => [
+        index + 1, address, outcome(direct.reads[index]), outcome(twoWay.reads[index]),
+      ]);
       view.detail.replaceChildren(
-        tiles(addresses.map((address, index) => [
-          "Read " + (index + 1), String(address), index + 1 === step ? "active" : undefined,
-        ])),
-        table("Four cache lines", ["Line", "Tag", "Memory addresses"], rows,
-          (row) => row === lineIndex ? "active" : undefined),
+        layouts,
+        table("Read history", ["Read", "Address", "Direct-mapped", "Two-way"], rows,
+          (row, column) => row === step - 1 ? (rows[row][column] === "Miss" ? "wait" : "active") : undefined),
       );
-      view.status.textContent = result + " Hits: " + hits + ". Misses: " + misses +
-        (step ? ". Average access: " + ((step + misses * 10) / step).toFixed(2) + " cycles." : ".");
+      view.status.textContent = step === 0
+        ? "Both caches are empty. Predict what happens on the first read."
+        : "Read " + step + " of " + addresses.length + " at byte address " + addresses[step - 1] + ". " +
+          cacheReadStatus("Direct-mapped", direct.reads.at(-1)) + " " +
+          cacheReadStatus("Two-way", twoWay.reads.at(-1));
     });
   }
 
