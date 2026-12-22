@@ -36,6 +36,7 @@ The text above the formula on [Chapter 2, page 18](../assets/materials/f25-ch02.
 
 - **Storage directives.** The descriptions of `.FILL` and `.BLKW` are interchanged on [Chapter 5+, page 10](../assets/materials/f25-ch05-assembly.pdf#page=10). Use `.FILL` to place one initialized word and `.BLKW` to reserve a block of words. [Chapter 6 directives, pp. 11–14](../assets/materials/f25-ch06.pdf#page=11) · [2024 assembly lecture](../assets/materials/f24-assembly.pdf)
 - **Load through a register.** [Chapter 5+, page 20](../assets/materials/f25-ch05-assembly.pdf#page=20) writes `LD R1 R3` for a read from the address in `R3`. Use the base-register form `LDR R1, R3, #0` for that operation.
+- **Symbol table addresses.** The small tables on [Chapter 6, pages 22–23](../assets/materials/f25-ch06.pdf#page=22) give `LOOP` as `x3008` and `DATA` as `x300B`. Use `LOOP = x3007` and `DATA = x300A`, as shown alongside the source lines and in the [machine-code listing, page 28](../assets/materials/f25-ch06.pdf#page=28). The [web exercise](chapter-06.md#pass-1-assign-addresses-to-labels) walks through these addresses.
 
 ## Branch prediction penalty
 
