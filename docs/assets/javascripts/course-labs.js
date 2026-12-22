@@ -1,0 +1,566 @@
+"use strict";
+
+(() => {
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function button(parent, title, action, primary = false) {
+    const control = element("button", title, "course-lab__button");
+    control.type = "button";
+    if (primary) control.dataset.primary = "true";
+    control.addEventListener("click", action);
+    parent.append(control);
+    return control;
+  }
+
+  function select(parent, title, options, onChange) {
+    const field = element("label", title, "course-lab__field");
+    const control = element("select");
+    for (const [key, label] of options) {
+      const option = element("option", label);
+      option.value = key;
+      control.append(option);
+    }
+    control.addEventListener("change", onChange);
+    field.append(control);
+    parent.append(field);
+    return control;
+  }
+
+  function slider(parent, title, initial, min, max, step, update) {
+    const field = element("label", title, "course-lab__field");
+    const control = element("input");
+    const value = element("span", String(initial));
+    value.setAttribute("aria-hidden", "true");
+    control.type = "range";
+    Object.assign(control, { min, max, step, value: initial });
+    control.addEventListener("input", () => {
+      value.textContent = control.value;
+      update();
+    });
+    field.append(control, value);
+    parent.append(field);
+    return control;
+  }
+
+  function table(title, headings, rows, styleAt = () => undefined) {
+    const container = element("div", undefined, "course-lab__scroll");
+    container.tabIndex = 0;
+    container.setAttribute("role", "region");
+    container.setAttribute("aria-label", title);
+    const grid = element("table", undefined, "course-lab__table");
+    const header = element("thead");
+    const headerRow = element("tr");
+    for (const heading of headings) {
+      const cell = element("th", heading);
+      cell.scope = "col";
+      headerRow.append(cell);
+    }
+    header.append(headerRow);
+    const body = element("tbody");
+    rows.forEach((values, rowIndex) => {
+      const row = element("tr");
+      values.forEach((value, columnIndex) => {
+        const cell = element(columnIndex === 0 ? "th" : "td", value);
+        if (columnIndex === 0) cell.scope = "row";
+        const style = styleAt(rowIndex, columnIndex);
+        if (style) cell.dataset.state = style;
+        row.append(cell);
+      });
+      body.append(row);
+    });
+    grid.append(element("caption", title), header, body);
+    container.append(grid);
+    return container;
+  }
+
+  function tiles(items) {
+    const list = element("ul", undefined, "course-lab__tiles");
+    for (const [label, value, state] of items) {
+      const cell = element("li");
+      cell.append(element("strong", value), element("small", label));
+      if (state) cell.dataset.state = state;
+      list.append(cell);
+    }
+    return list;
+  }
+
+  function labView(root) {
+    const controls = element("div", undefined, "course-lab__controls");
+    const detail = element("div", undefined, "course-lab__detail");
+    const status = element("p", undefined, "course-lab__status");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    root.classList.add("course-lab");
+    root.replaceChildren(controls, detail, status);
+    return { controls, detail, status };
+  }
+
+  function stepper(view, nextLabel, length, draw) {
+    let step = 0;
+    function show() {
+      previous.setAttribute("aria-disabled", String(step === 0));
+      next.setAttribute("aria-disabled", String(step === length()));
+      draw(step);
+    }
+    const next = button(view.controls, nextLabel, () => {
+      if (step < length()) {
+        step += 1;
+        show();
+      }
+    }, true);
+    const previous = button(view.controls, "Back", () => {
+      if (step > 0) {
+        step -= 1;
+        show();
+      }
+    });
+    const reset = () => {
+      step = 0;
+      show();
+    };
+    button(view.controls, "Reset", reset);
+    reset();
+    return reset;
+  }
+
+  function initAmdahl(root) {
+    const view = labView(root);
+    const share = slider(view.controls, "Percent sped up", 30, 0, 100, 5, draw);
+    const speed = slider(view.controls, "Speedup of that part (×)", 3, 1, 20, 1, draw);
+
+    function draw() {
+      const unchanged = 100 - Number(share.value);
+      const improved = Number(share.value) / Number(speed.value);
+      const total = unchanged + improved;
+      const bar = element("div", undefined, "course-lab__bar");
+      bar.setAttribute("aria-hidden", "true");
+      const fill = element("span");
+      fill.style.width = total + "%";
+      bar.append(fill);
+      view.detail.replaceChildren(
+        element("p", "Original job: 100 ms"),
+        element("p", "New time: " + unchanged + " ms + " + improved.toFixed(1) + " ms"),
+        bar,
+      );
+      view.status.textContent = "New total: " + total.toFixed(1) +
+        " ms. Whole job: " + (100 / total).toFixed(2) + "× as fast.";
+    }
+    draw();
+  }
+
+  function initBits(root) {
+    const view = labView(root);
+    const letter = select(view.controls, "Compare A with", [["B", "B"], ["A", "A"], ["N", "N"]], draw);
+    const bits = (character) => character.charCodeAt(0).toString(2).padStart(8, "0").split("");
+
+    function draw() {
+      const a = bits("A");
+      const b = bits(letter.value);
+      const xor = a.map((bit, index) => bit === b[index] ? "0" : "1");
+      const differences = xor.filter((bit) => bit === "1").length;
+      view.detail.replaceChildren(table("Compare one bit at a time",
+        ["Byte", "7", "6", "5", "4", "3", "2", "1", "0"],
+        [["A", ...a], [letter.value, ...b], ["XOR", ...xor]],
+        (row, column) => column > 0 && xor[column - 1] === "1" && row === 2 ? "active" : undefined));
+      view.status.textContent = differences === 0
+        ? "The bytes are equal. The match signal is 1."
+        : differences + " bit positions differ. The match signal is 0.";
+    }
+    draw();
+  }
+
+  function initRegister(root) {
+    const view = labView(root);
+    const letter = select(view.controls, "Input letter", [["B", "B"], ["A", "A"], ["N", "N"]], preview);
+    const field = element("label", undefined, "course-lab__field");
+    const enable = element("input");
+    enable.type = "checkbox";
+    enable.checked = true;
+    enable.addEventListener("change", preview);
+    field.append(enable, "Write enable");
+    view.controls.append(field);
+
+    let stored = 0;
+    const binary = (number) => number.toString(2).padStart(4, "0");
+    const selectedBits = () => letter.value === "A" ? (stored + 1) % 16 : stored;
+
+    function draw(previous, selected) {
+      view.detail.replaceChildren(tiles([
+        ["Before clock edge", binary(previous)], ["MUX output", binary(selected)],
+        ["Register contents", binary(stored), "active"],
+      ]));
+    }
+
+    function preview() {
+      draw(stored, selectedBits());
+      view.status.textContent = "Ready for the next clock edge. Write enable is " + (enable.checked ? "on." : "off.");
+    }
+
+    button(view.controls, "Apply clock edge", () => {
+      const previous = stored;
+      const selected = selectedBits();
+      if (enable.checked) stored = selected;
+      draw(previous, selected);
+      view.status.textContent = enable.checked
+        ? "The register took the MUX output: " + binary(stored) + "."
+        : "Writing was disabled. The register kept " + binary(stored) + ".";
+    }, true);
+    button(view.controls, "Reset", () => {
+      stored = 0;
+      letter.value = "B";
+      enable.checked = true;
+      preview();
+    });
+    preview();
+  }
+
+  const hex = (number) => "x" + number.toString(16).toUpperCase().padStart(4, "0");
+
+  function initInstruction(root) {
+    const view = labView(root);
+    const input = select(view.controls, "Word at x4000", [["A", "A (x0041)"], ["zero", "Zero (x0000)"]], () => reset());
+    const instructions = ["LDR R1, R3, #0", "ADD R2, R1, #0", "STR R2, R3, #1", "BRz #1"];
+    const reset = stepper(view, "Step instruction", () => instructions.length, (step) => {
+      const isZero = input.value === "zero";
+      const word = isZero ? "x0000" : "x0041";
+      const pc = 0x3000 + step + (isZero && step === 4 ? 1 : 0);
+      const stored = step >= 3 ? word : (isZero ? "x0042" : "x0000");
+      view.detail.replaceChildren(table("Machine state", ["Location", "Value"], [
+        ["PC", hex(pc)], ["R3", "x4000"], ["R1", step >= 1 ? word : "x0000"],
+        ["R2", step >= 2 ? word : "x0000"], ["M[x4001]", stored],
+        ["Condition code", step === 0 ? "Set by first instruction" : (isZero ? "Z" : "P")],
+      ]));
+      view.status.textContent = step === 0 ? "Before the load. Predict what will go into R1."
+        : "Executed " + instructions[step - 1] + ". Next PC: " + hex(pc) + ".";
+    });
+  }
+
+  function initCalls(root) {
+    const view = labView(root);
+    const restore = select(view.controls, "Outer routine", [
+      ["restore", "Restore R7"], ["skip", "Skip the restore"],
+    ], () => reset());
+    const reset = stepper(view, "Next checkpoint", () => 6, (step) => {
+      const saved = restore.value === "restore";
+      const outerReturn = saved ? 0x3004 : 0x3009;
+      const finalR7 = saved ? "x3004" : "x3009";
+      const trace = [
+        ["Before the first JSR. Predict the return address.", 0x3003, "—", "x4000", "—", "3"],
+        ["The first JSR enters TWICE_NEXT.", 0x3006, "x3004", "x4000", "—", "3"],
+        ["The outer routine pushes R7.", 0x3008, "x3004", "x3FFF", "x3004", "3"],
+        ["The second JSR enters INCREMENT and replaces R7.", 0x300D, "x3009", "x3FFF", "x3004", "3"],
+        ["After adding one, INCREMENT returns to the outer routine.", 0x3009, "x3009", "x3FFF", "x3004", "4"],
+        [saved ? "The outer routine doubles R0 and restores R7. Predict where RET will go."
+          : "The outer routine doubles R0 and skips the restore. Predict where RET will go.",
+        0x300C, finalR7, "x4000", "x3004", "8"],
+        [saved ? "The outer RET reaches the main program's store."
+          : "The outer RET reaches the doubling instruction again.",
+        outerReturn, finalR7, "x4000", "x3004", "8"],
+      ];
+      const [message, pc, r7, stack, memory, count] = trace[step];
+      view.detail.replaceChildren(tiles([
+        ["Next PC", hex(pc), "active"], ["R7", r7], ["Stack pointer R6", stack],
+        ["Memory x3FFF", memory], ["R0 (decimal)", count],
+      ]));
+      view.status.textContent = message + (step === 0 ? "" : " Next PC: " + hex(pc) + ".");
+    });
+  }
+
+  const strings = [
+    ["BANANA", "BANANA"],
+    ["A@A", "A@A"],
+    ["", "Empty string"],
+  ];
+
+  function initCount(root) {
+    const view = labView(root);
+    const input = select(view.controls, "Input", strings, () => reset());
+    const pointer = (index) => root.dataset.position === "lc3" ? hex(0x3010 + index) : "&word[" + index + "]";
+    const reset = stepper(view, "Read next character", () => input.value.length + 1, (step) => {
+      const word = [...input.value, "\0"];
+      const index = step - 1;
+      const finished = step === word.length;
+      const count = word.slice(0, step).filter((character) => character === "A").length;
+      view.detail.replaceChildren(tiles(word.map((character, position) => [
+        pointer(position), character === "\0" ? "\\0" : character, index === position ? "active" : undefined,
+      ])));
+      if (step === 0) {
+        view.status.textContent = "Count 0. The first read uses " + pointer(0) + ".";
+      } else if (finished) {
+        view.status.textContent = "Read the zero at " + pointer(index) +
+          ". Stop here. Final count: " + count + ".";
+      } else {
+        view.status.textContent = "Read " + word[index] + " at " + pointer(index) +
+          ". Count " + count + ". The pointer moves to " + pointer(step) + ".";
+      }
+    });
+  }
+
+  function initPipeline(root) {
+    const view = labView(root);
+    const choice = select(view.controls, "Second instruction",
+      [["branch", "Branch using the load's Z flag"], ["independent", "Independent ADD"]], () => reset());
+    const waits = () => choice.value === "branch";
+    const reset = stepper(view, "Advance one cycle", () => waits() ? 7 : 6, (cycle) => {
+      const load = ["F", "D", "E", "M", "W", "—", "—"];
+      const next = waits() ? ["—", "F", "D", "Wait", "E", "M", "W"] : ["—", "F", "D", "E", "M", "W"];
+      const rows = next.map((stage, index) => index < cycle
+        ? [index + 1, load[index], stage] : [index + 1, "·", "·"]);
+      view.detail.replaceChildren(table("Pipeline stages", ["Cycle", "LDR", waits() ? "BRz" : "ADD"], rows,
+        (row, column) => row + 1 === cycle ? (column === 2 && rows[row][2] === "Wait" ? "wait" : "active") : undefined));
+      if (cycle === 0) {
+        view.status.textContent = "Before fetch. Predict when the second instruction can execute.";
+      } else if (cycle === 4 && waits()) {
+        view.status.textContent = "Cycle 4: BRz waits for the Z flag from the load's memory stage.";
+      } else if (cycle === next.length) {
+        view.status.textContent = "Done in " + cycle + " cycles. Stall cycles: " + Number(waits()) + ".";
+      } else {
+        view.status.textContent = "Cycle " + cycle + ".";
+      }
+    });
+  }
+
+  const cacheTraces = {
+    scan: [0, 1, 2, 3, 4, 5, 6],
+    reuse: [0, 0, 0, 0],
+    conflict: [0, 16, 0, 16, 0, 16],
+  };
+
+  function initCache(root) {
+    const view = labView(root);
+    const choice = select(view.controls, "Read pattern", [
+      ["scan", "Scan BANANA and its final zero"], ["reuse", "Read address 0 four times"],
+      ["conflict", "Alternate addresses 0 and 16"],
+    ], () => reset());
+    const length = () => cacheTraces[choice.value].length;
+    const reset = stepper(view, "Read next byte", length, (step) => {
+      const addresses = cacheTraces[choice.value];
+      const lines = Array(4).fill(null);
+      let hits = 0;
+      let result = "Empty cache. Predict what happens on the first read.";
+      let lineIndex = -1;
+      for (const address of addresses.slice(0, step)) {
+        const block = Math.floor(address / 4);
+        lineIndex = block % lines.length;
+        const tag = Math.floor(block / lines.length);
+        const previous = lines[lineIndex];
+        const hit = previous?.tag === tag;
+        if (hit) hits += 1;
+        lines[lineIndex] = { block, tag };
+        const outcome = hit ? "hit." : previous === null ? "miss, fill an empty line."
+          : "miss, replace block " + previous.block + ".";
+        result = "Address " + address + " → line " + lineIndex + ": " + outcome;
+      }
+      const misses = step - hits;
+      const rows = lines.map((line, index) => line
+        ? [index, line.tag, (line.block * 4) + "–" + (line.block * 4 + 3)]
+        : [index, "—", "Empty"]);
+      view.detail.replaceChildren(
+        tiles(addresses.map((address, index) => [
+          "Read " + (index + 1), String(address), index + 1 === step ? "active" : undefined,
+        ])),
+        table("Four cache lines", ["Line", "Tag", "Memory addresses"], rows,
+          (row) => row === lineIndex ? "active" : undefined),
+      );
+      view.status.textContent = result + " Hits: " + hits + ". Misses: " + misses +
+        (step ? ". Average access: " + ((step + misses * 10) / step).toFixed(2) + " cycles." : ".");
+    });
+  }
+
+  const isaModels = {
+    arm: {
+      pointer: "x0", count: "x1", byte: "w2",
+      init: ["mov x1, #0"], load: "ldrb w2, [x0]", stop: "cbz w2, .Ldone",
+      compare: "cmp w2, #65", skip: "b.ne .Ladvance", add: "add x1, x1, #1",
+      advance: "add x0, x0, #1", loop: "b .Lloop", result: "mov x0, x1", ret: "ret",
+    },
+    rv: {
+      pointer: "a0", count: "a1", byte: "t0",
+      init: ["addi a1, zero, 0", "addi t1, zero, 65"], load: "lbu t0, 0(a0)",
+      stop: "beq t0, zero, .Ldone", skip: "bne t0, t1, .Ladvance", add: "addi a1, a1, 1",
+      advance: "addi a0, a0, 1", loop: "jal zero, .Lloop", result: "addi a0, a1, 0",
+      ret: "jalr zero, 0(ra)",
+    },
+  };
+
+  function isaTrace(model, text) {
+    const trace = [];
+    let offset = 0;
+    let count = null;
+    let byte = null;
+    let result = null;
+    const record = (instruction, explanation) => {
+      trace.push({ instruction, explanation, offset, count, byte, result });
+    };
+    count = 0;
+    model.init.forEach((instruction, index) => record(instruction,
+      index === 0 ? "Clear the count." : "Put the ASCII code for A in t1."));
+    for (const character of [...text, "\0"]) {
+      byte = character.charCodeAt(0);
+      record(model.load, character === "\0" ? "Read the terminating zero." : "Read " + character + ".");
+      record(model.stop, byte === 0 ? "Zero. Branch to .Ldone." : "Continue to the comparison.");
+      if (byte === 0) {
+        result = count;
+        record(model.result, "Set the return value.");
+        record(model.ret, "Return to the caller.");
+        break;
+      }
+      if (model.compare) record(model.compare, "Compare the byte with 65 and set flags.");
+      record(model.skip, character === "A" ? "The byte matches. Continue to the increment."
+        : "The byte differs. Branch past the increment.");
+      if (character === "A") {
+        count += 1;
+        record(model.add, "Add one to the count.");
+      }
+      offset += 1;
+      record(model.advance, "Advance by one byte.");
+      record(model.loop, "Go to .Lloop.");
+    }
+    return trace;
+  }
+
+  function initIsa(root) {
+    const view = labView(root);
+    const architecture = select(view.controls, "ISA", [["arm", "Arm AArch64"], ["rv", "RISC-V RV64I"]], () => update());
+    const input = select(view.controls, "Input", strings, () => update());
+    let trace = isaTrace(isaModels[architecture.value], input.value);
+    function update() {
+      trace = isaTrace(isaModels[architecture.value], input.value);
+      reset();
+    }
+    const reset = stepper(view, "Execute instruction", () => trace.length, (step) => {
+      const model = isaModels[architecture.value];
+      const state = trace[step - 1];
+      const pointer = state?.result == null
+        ? "address of byte " + (state?.offset ?? 0) : "return value " + state.result;
+      view.detail.replaceChildren(table("State after the instruction", ["Item", "Value"], [
+        ["Instruction", state?.instruction ?? "Ready"],
+        [model.pointer, pointer], [model.count, state?.count ?? "—"],
+        [model.byte, state?.byte ?? "—"],
+      ]));
+      view.status.textContent = state ? "Step " + step + " of " + trace.length + ". " + state.explanation
+        : "The first argument points to byte 0. Step to initialize the count.";
+    });
+  }
+
+  const gpuPatterns = { grouped: "AAAABNNN", mixed: "ABANANAN" };
+
+  function gpuSteps(input) {
+    const steps = [];
+    for (let start = 0; start < input.length; start += 4) {
+      for (const match of [true, false]) {
+        const lanes = [...input.slice(start, start + 4)].map((letter) => (letter === "A") === match);
+        if (lanes.some(Boolean)) steps.push({ start, match, lanes });
+      }
+    }
+    return steps;
+  }
+
+  function initGpu(root) {
+    const view = labView(root);
+    const choice = select(view.controls, "Layout", [["grouped", "Grouped matches"], ["mixed", "Mixed matches"]], () => reset());
+    const reset = stepper(view, "Run next path", () => gpuSteps(gpuPatterns[choice.value]).length, (step) => {
+      const input = gpuPatterns[choice.value];
+      const steps = gpuSteps(input);
+      const current = steps[step - 1];
+      const results = Array(input.length).fill(null);
+      for (const { start, match, lanes } of steps.slice(0, step)) {
+        lanes.forEach((active, index) => {
+          if (active) results[start + index] = Number(match);
+        });
+      }
+      const groups = [0, 4].map((start) => {
+        const picked = current?.start === start;
+        const label = element("p", "Group " + (start / 4 + 1));
+        const lanes = tiles([...input.slice(start, start + 4)].map((letter, index) => [
+          "Lane " + index + (picked ? (current.lanes[index] ? " active" : " idle") : ""),
+          letter + " → " + (results[start + index] ?? "—"),
+          picked && current.lanes[index] ? "active" : undefined,
+        ]));
+        return [label, lanes];
+      }).flat();
+      view.detail.replaceChildren(...groups);
+      view.status.textContent = current
+        ? "Path " + step + " of " + steps.length + ". Group " + (current.start / 4 + 1) +
+          " writes " + Number(current.match) + " in the active lanes." +
+          (step === steps.length ? " Sum the lane results: " +
+            results.reduce((sum, result) => sum + result, 0) + " matches." : "")
+        : "Predict which lanes will write 1 together.";
+    });
+  }
+
+  const schedules = { single: [1, 5, 6], wide: [1, 5, 5], out: [1, 5, 1] };
+  const durations = [4, 1, 3];
+
+  function initIssue(root) {
+    const view = labView(root);
+    const policy = select(view.controls, "Issue policy", [
+      ["single", "One per cycle, in order"], ["wide", "Two per cycle, in order"],
+      ["out", "Two per cycle, choose ready instructions"],
+    ], () => reset());
+    const length = () => Math.max(...schedules[policy.value].map((start, index) => start + durations[index] - 1));
+    const reset = stepper(view, "Advance one cycle", length, (cycle) => {
+      const starts = schedules[policy.value];
+      const rows = starts.map((start, index) => {
+        const finish = start + durations[index] - 1;
+        const labels = ["I1 · Load", "I2 · Add", "I3 · Multiply"];
+        if (cycle < start) return [labels[index], "—", "Waiting"];
+        return [labels[index], start, cycle >= finish ? "Complete at " + finish : "Executing"];
+      });
+      view.detail.replaceChildren(table("Instruction progress",
+        ["Instruction", "Start cycle", "Execution state"], rows,
+        (row, column) => column === 2 && cycle >= starts[row] ? "active" : undefined));
+      view.status.textContent = cycle === 0
+        ? "Ready to issue. I2 needs I1's loaded value. I3 can run independently."
+        : cycle === length() ? "All execution is complete at cycle " + cycle + "."
+          : "Cycle " + cycle + ".";
+    });
+  }
+
+  const hazardCases = {
+    raw: ["A load will write R1. A younger add wants to read R1 now.", false,
+      "The add needs the value from the load. This is read after write (RAW)."],
+    waw: ["An older instruction will write R1. A younger instruction that also writes R1 asks to issue.", false,
+      "R1 already has a writer. This is write after write (WAW)."],
+    war: ["A younger instruction has a result for R1. An older instruction still needs to read the old R1.", false,
+      "Keep the old value until the older instruction reads it. This is write after read (WAR)."],
+    busy: ["The multiplier is still running an older instruction. An independent multiply asks to issue.", false,
+      "The instruction needs a unit that is still busy. This is a structural hazard."],
+    ready: ["An independent add has two ready inputs, no pending writer for its destination and a free unit.", true,
+      "The add can proceed. Its inputs, destination and execution unit are available."],
+  };
+
+  function initScoreboard(root) {
+    const view = labView(root);
+    const choice = select(view.controls, "Instruction case", [
+      ["raw", "Waiting for a value"], ["waw", "Two writers"],
+      ["war", "An older reader"], ["busy", "Busy multiplier"], ["ready", "Independent add"],
+    ], draw);
+    function draw() {
+      view.detail.replaceChildren(element("p", hazardCases[choice.value][0]));
+      view.status.textContent = "Should the pending step proceed or wait?";
+    }
+    function check(proceed) {
+      const [, correct, reason] = hazardCases[choice.value];
+      view.status.textContent = (proceed === correct ? "Correct. " : "Try again. ") + reason;
+    }
+    button(view.controls, "Proceed", () => check(true), true);
+    button(view.controls, "Wait", () => check(false));
+    draw();
+  }
+
+  const labs = {
+    amdahl: initAmdahl, bits: initBits, register: initRegister, instruction: initInstruction,
+    calls: initCalls, count: initCount, pipeline: initPipeline, cache: initCache, isa: initIsa, gpu: initGpu,
+    issue: initIssue, scoreboard: initScoreboard,
+  };
+
+  for (const root of document.querySelectorAll("[data-course-lab]")) {
+    labs[root.dataset.courseLab]?.(root);
+  }
+})();

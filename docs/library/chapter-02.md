@@ -142,6 +142,14 @@ Whole-job speedup = original time / new time
 
 To predict the speedup for a real file job, measure how long it spends reading and scanning before the change. Then time the whole job after the change and compare that result with your prediction.
 
+### Try Amdahl’s law in the browser
+
+The sliders start at the file example above. Set the part you speed up to 90%, then move its speedup from 3× to 20×. How much time is still spent on the other part?
+
+<div data-course-lab="amdahl">
+  <p>Paper check: at 30% and 3×, the total is 70 + 10 = 80 ms. At 90% and 20×, it is 10 + 4.5 = 14.5 ms.</p>
+</div>
+
 ## Where does a character live? { #bridge-to-lc-3 }
 
 The lecture opens by asking where the letter `a` is stored. The 2024 character-code slide gives a bit pattern for uppercase `A`. In an ASCII file, the program reads that pattern and can compare it with the pattern for its target. The lecture's PDP-8 reference card shows that bit patterns also give the processor instructions. You'll read both kinds of patterns in Foundations. [Fall 2025 opening question, p. 4](../assets/materials/f25-ch02.pdf#page=4) · [Fall 2024 character codes, p. 4](../assets/materials/f24-representation-3.pdf#page=4) · [PDP-8 reference card, p. 36](../assets/materials/f25-ch02.pdf#page=36)

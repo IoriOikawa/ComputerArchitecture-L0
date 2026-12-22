@@ -92,6 +92,14 @@ Reset the setup with `M[x4000] = x0000` and `M[x4001] = x0042`. Use the same fou
 
     After the branch fetch, the PC is `x3004`. Because `Z` is set, the branch adds the offset to that PC, giving `x3004 + 1 = x3005`.
 
+### Try the instruction trace
+
+Step the same four instructions. First use `A`. Then choose a zero word and predict the next PC after the branch before you take the last step.
+
+<div data-course-lab="instruction">
+  <p>Paper check: the next PC is x3004 for A and x3005 for zero. See the traces above for every register change.</p>
+</div>
+
 ## Use the same rules on the original exercises
 
 Question 2 of the 2024 homework gives a small memory table. Use the instructions in the question to decide what each word means. For part (b), read the word at `0100` as text. For part (d), read the word at `0101` as an address, then follow it to the word stored there. After tracing `ADD` in this lesson, try decoding the word at `0000` in part (c). [Fall 2024 homework 3, question 2](../assets/materials/f24-hw3.pdf#page=1)

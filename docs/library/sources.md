@@ -31,7 +31,7 @@ Noam Nisan and Shimon Schocken, *The Elements of Computing Systems*. Use Project
 
 ### Hennessy and Patterson
 
-John L. Hennessy and David A. Patterson, *Computer Architecture: A Quantitative Approach*, sixth edition. Chapter 1 extends the design and performance questions in [Chapters 1](chapter-01.md) and [2](chapter-02.md). The opening of Chapter 3 extends the pipeline and dependency examples in [Chapter 5](chapter-05.md). [Morgan Kaufmann sixth edition](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1)
+John L. Hennessy and David A. Patterson, *Computer Architecture: A Quantitative Approach*, sixth edition. Chapter 1 extends the course's performance exercises. Read Chapter 2 for cache and memory, Chapter 3 for instruction scheduling, and Chapter 4 for vector, SIMD and GPU architectures. [Morgan Kaufmann sixth edition](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1) · [Map from L0 to L1](level-1.md)
 
 ## What is included
 

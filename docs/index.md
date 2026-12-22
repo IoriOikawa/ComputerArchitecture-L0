@@ -1,49 +1,48 @@
-# :octicons-cpu-16: Introduction
+# Computer Architecture L0 { #introduction }
 
-Welcome to your first step into Computer Architecture!
+<div class="course-start" markdown="1">
 
-**[Start with Chapter 0](library/chapter-00.md)** if you know a little programming and want to understand how computers run it. The [course reading map](library/index.md) guides you from performance and digital logic through LC-3 to C. Each chapter includes a worked example, self-checks and further reading. Use [assignments and projects](library/assignments.md) for longer practice and [known corrections](library/errata.md) when reading the archived slides.
+<div class="course-start__text" markdown="1">
 
-<figure>
+Follow one small program from source code to the processor. If you've written a loop and called a function, you're ready to begin.
+
+<div class="course-actions" markdown="1">
+
+[Start with Chapter 0](library/chapter-00.md){ .md-button .md-button--primary }
+[Open the reading guide](library/index.md){ .md-button }
+
+</div>
+
+**Install the LC-3 simulator in Chapter 4.** LC-3 is the small teaching computer you'll use for assembly. Before Chapter 4, paper and the browser exercises are enough. [First simulator walkthrough](library/chapter-04.md#assemble-and-run-the-example)
+
+</div>
+
+<figure class="course-start__cover">
   <a href="assets/images/course-cover.png">
-    <img src="assets/images/course-cover.png" alt="CSCI 260 Computer Architecture course archive cover, Fall 2025" width="360" height="540" style="max-width: 100%; height: auto;">
+    <img src="assets/images/course-cover.png" alt="CSCI 260 Computer Architecture course archive cover, Fall 2025" width="360" height="540">
   </a>
   <figcaption>CSCI 260 · Fall 2025 course archive</figcaption>
 </figure>
 
-The online material you are about to see will help you bridging the gap between hardware and software's side. I believe these information would help you to reveil the cooperation between our daily magic (programs) today, and the carrier(computer chips) to make those magic happen.
+</div>
 
-## What are these materials for?
+## How to work through a lesson
 
-We use the Little Computer 3 (LC-3), a teaching architecture, to study machine instructions and assembly. Then we use C to connect the same ideas to programs written in a higher-level language. The new C examples follow C89 conventions. The course gives you a foundation for the following tasks.
+1. **Predict.** Read the example and write down what you think the next instruction, register value, or output will be.
+2. **Check.** Open the answer after your attempt. When a lesson has a browser exercise or a program to run, use it to find the first step where your prediction differs.
+3. **Change one thing.** Try a different input or one of the exercises at the end of the lesson. Predict the result again before you run it.
 
-* Pick the correct hardware wisely.
-* Know your bottleneck is on the software side or hardware side.
-* Describe the whole workflow of programming, from code to machine to application.
-* Write machine code and assembly; and debug with these codes.
-* Understand the tachnologies in hottest areas, like Ray Tracing, Neural Network Accelerators, System-on-Chip, etc.
-* Know your next step if you want to dig further in the field.
+Use the slide links to see the original examples and the assignment index for longer practice. [Assignments and projects](library/assignments.md) · [Known corrections](library/errata.md)
 
-Notice the Level 0 is nothing about rankings, it is just different stories of a building. If you need something deeper than ISA and want to explore the psysical layer by trying build a computer chip with Hardware Description Language, like VHDL, verilog, or systemC, you need to move down a story; if you want to know more about the connections between machine code, assembly, and your high level language, you might have to move up a story; but spoil alert, compilers is in another building.
+If you spot a mistake in a lesson, please include the page and the step you were working on. [Report an issue](https://github.com/IoriOikawa/ComputerArchitecture-L0/issues)
 
-## Can I have a big picture on the material?
+## Where the course leads
 
-Transformed from my lecture in the university, the material contains basic structure to set up a regular college course, which mean you will have slides, notes, assignments, projects, historical tests, and supplementaries.
-
-But on the other hand, I'm packing up resources, blogs, or materials from my friends in the industry and academia, to make the contents connected and comprehensive.
-
-## I want to make suggestions, alternations, or I found mistakes...
-
-Feel free to send me emails or shoot issues on github page.
-I'm happy to take refinements and I'm looking forward to complete this with all of you.
-
-## I know you somehow merely at broke. Can I buy you a cup of coffee?
-
-Thank you for noticing that. I'm still figuring out how to do this... I'll let you know once I'm ready.
+Start with performance, bits and LC-3. Then write the same character counter in C and follow its data through memory. The final lessons explain caches, compare Arm and RISC-V assembly, and show how CPUs and GPUs overlap work. [Full reading guide](library/index.md) · [From L0 to L1](library/level-1.md)
 
 ## My special thanks...
 
-I would like to thank Professor David Wentzlaff at Princeton to ignite the spark for me to be a professor inspiring people around, and I highly suggest his COS475/ELE475, which is available at Coursera.
+I would like to thank Professor David Wentzlaff at Princeton to ignite the spark for me to be a professor inspiring people around, and I highly suggest his COS475/ELE475, which is [available on Coursera](https://www.coursera.org/learn/comparch/).
 
 I would like to thank Professor David August at Princeton to provide consistant helps for bringing up the insights, so I could bring thoughtful and tested ideas in to my classroom. I also suggest his COS375/ELE375. Those gave me great memories to carry on until today.
 

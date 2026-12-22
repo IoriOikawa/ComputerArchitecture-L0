@@ -108,6 +108,8 @@ The opening quiz asks about an **instruction cache**, a small, fast store for co
 
     The cache can save time fetching those instructions. The letters themselves are data. The processor still runs the instructions to read the next letter and compare it with `A`. [Fall 2025 quiz answers, p. 24](../assets/materials/f25-ch00.pdf#page=24)
 
+Chapter 9 returns to this example and follows the cache that holds the letters. [Why caches help](cache.md)
+
 Two processors can follow the same instruction rules and take different amounts of time. For example, one might need to fetch the loop's instructions from slower memory more often. Chapter 1 looks at why different processor designs can run the same work at different speeds.
 
 ## Reading order
