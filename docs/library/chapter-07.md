@@ -1,8 +1,90 @@
 # Chapter 7 · High-level languages and building C
 
-Use the LC-3 experience to understand what a higher-level language adds. Bring in the older Linux and C-basics materials where the Fall25 lecture assumes tool familiarity.
+Build a C program from source and run it with a file as input. The program reuses the LC-3 counting loop and introduces the shell steps from the earlier Linux and C lessons.
 
-**Before you begin:** [Chapter 6](chapter-06.md), especially assembly, object files and linking.
+**Before you begin** Review the difference between [assembly, linking and loading](chapter-06.md#resolve-a-label-in-two-passes) and the [LC-3 counting loop](chapter-05.md#trace-a-character-count).
+
+## Write the loop in C
+
+C lets you express the loop in terms of variables, types, conditions and function calls. A compiler chooses target instructions, and the standard library provides operations such as reading a character. The instructions depend on the target machine. A normal host C compiler produces code for the chosen host target.
+
+In the earlier C lessons, a function prototype gives its name, return type and parameter types. Its definition supplies the body. For the example below, `stdio.h` declares input and output functions for the compiler. That lets it check how the program calls them before the linker locates the definitions.
+
+Save this program as `charcount.c`. It counts uppercase A in standard input, the stream a program reads from by default.
+
+```c
+#include <stdio.h>
+
+int main(void)
+{
+    int ch;
+    unsigned long count = 0;
+
+    while ((ch = getchar()) != EOF) {
+        if (ch == 'A') {
+            count += 1;
+        }
+    }
+
+    if (ferror(stdin)) {
+        fputs("Could not read the input.\n", stderr);
+        return 1;
+    }
+
+    printf("%lu\n", count);
+    return 0;
+}
+```
+
+`getchar()` returns an `int` that can carry a character value or `EOF`. The latter indicates the end of the stream or a read error. Use `ferror(stdin)` to check whether a read error ended the loop. Chapter 5 stopped at a zero word stored in memory. This version stops when the input operation reports `EOF`, so a zero byte in the stream does not end the count. [GNU C Library character input reference](https://sourceware.org/glibc/manual/latest/html_node/Character-Input.html)
+
+`count` is an `unsigned long`, so its decimal format in `printf` is `%lu`. With the small files used here, it is large enough for every possible count.
+
+## Build and run it from a shell
+
+Open a terminal in the folder that holds `charcount.c`. Use `pwd` to see the current directory and `ls` to check that the file is there. The commands below use GCC or Clang as `cc`.
+
+```sh
+cc -std=c90 -pedantic-errors -Wall -Wextra charcount.c -o charcount
+printf 'BANANA\n' > sample.txt
+./charcount < sample.txt
+```
+
+The output is `3`. The shell connects the file to the program's input with `<`. Use `./charcount < sample.txt > result.txt` to send the printed count to a file. The `./` in the command selects the executable in your current directory.
+
+`C89` and `C90` refer to the ANSI and ISO editions of the first C standard. The lesson examples use that style. In particular, place declarations before statements in each block and use `/* ... */` for comments. The `-std=c90` and `-pedantic-errors` options ask the compiler to check this dialect.
+
+The slides use ASCII and EBCDIC to show that character encodings can differ. In C, compare with the literal `'A'`. For a case-insensitive version of this input loop, add `<ctype.h>` and compare `toupper(ch)` with `'A'` after checking for `EOF`. `ch` comes directly from `getchar()`, which supplies a valid input to the conversion. [GNU C Library case conversion reference](https://sourceware.org/glibc/manual/latest/html_node/Case-Conversion.html)
+
+## See what each build stage produces
+
+Run these commands one at a time. Each command uses the previous stage's output. The last command produces the executable again.
+
+```sh
+cc -std=c90 -E charcount.c -o charcount.i
+cc -std=c90 -S charcount.i -o charcount.s
+cc -c charcount.s -o charcount.o
+cc charcount.o -o charcount
+```
+
+| Stage | What you can inspect |
+| --- | --- |
+| Preprocess | `charcount.i` has the source after header inclusion and macro expansion. |
+| Compile | `charcount.s` is assembly for the selected target. |
+| Assemble | `charcount.o` contains machine code and information the linker needs. |
+| Link | `charcount` is the executable. The linker resolves references such as `printf` through the target's libraries. |
+
+Use the error message to identify the stage to inspect. An undeclared name in C points you back to the source or its headers. An undefined reference during linking points to a missing definition or library. Once the program runs, use a small known input and step through the loop to compare the values of `ch` and `count`. [GCC stage options](https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html)
+
+## Check your understanding
+
+1. What should the program print for an empty file and for a file containing `aAa`?
+2. Which command gives you readable target assembly? Which command combines an object file with the required library references?
+
+??? note "Answers"
+
+    1. The empty file prints 0. The second prints 1 because only the uppercase A matches.
+    2. `cc -std=c90 -S charcount.i -o charcount.s` produces assembly. `cc charcount.o -o charcount` links the program.
 
 ## Reading order
 
@@ -13,6 +95,7 @@ Use the LC-3 experience to understand what a higher-level language adds. Bring i
 - [Control structures in C](../assets/materials/f24-c-controls.pptx) (15 pages · PPTX · 90 KiB). PPTX only: conditions and iteration.
 - [C functions and runtime stack](../assets/materials/f24-c-functions.pptx) (11 pages · PPTX · 199 KiB). PPTX only: functions and the runtime stack.
 - [IDE and debugging](../assets/materials/f24-c-debugging.pptx) (10 pages · PPTX · 258 KiB). PPTX only: a historical IDE walkthrough; focus on breakpoints and stepping concepts.
+- [Patt and Patel](sources.md#patt-and-patel), Chapters 11–15, gives additional practice with C types, control flow, functions and debugging.
 
 ## How the older slides help
 
@@ -28,7 +111,7 @@ These are experiments to inspect, not a validated portable C89 starter kit. In p
 
 ## Practice and projects
 
-- [C warm-up classroom exercises](../assets/materials/f24-practice4.pdf) (1 pages · PDF · 96 KiB). [Download PDF](../assets/materials/f24-practice4.pdf){: download="" }. Preferred archived warm-up set: loops, Fibonacci, matrix transpose and primes.
+- [C warm-up classroom exercises](../assets/materials/f24-practice4.pdf) (1 page · PDF · 96 KiB). [Download PDF](../assets/materials/f24-practice4.pdf){: download="" }. Try the triangle with nested loops first. Then move the print logic into a function. The Fibonacci task uses the starting values stated in that sheet.
 - [Earlier C warm-up exercise variant](../assets/materials/f24-c-warmup-legacy.pdf) (1 pages · PDF · 95 KiB). [Download PDF](../assets/materials/f24-c-warmup-legacy.pdf){: download="" }. Earlier warm-up variant, retained separately rather than assumed identical.
 
 Original files retain historical dates and course instructions. Use them as archived learning materials; see [source notes](sources.md) and [known corrections](errata.md).

@@ -1,30 +1,30 @@
 # Course materials library
 
-Explore computer architecture through the Fall25 chapter sequence, with earlier lectures and exercises placed where they help. This collection is for readers who have some programming experience and are new to computer architecture.
+Study computer architecture through the Fall 2025 chapter sequence. The lessons assume you know variables, loops and functions from some programming language. The 2024 lectures add worked examples and practice where the main sequence moves quickly.
 
-**Start with [Chapter 0](chapter-00.md)**, or use the map below to find a topic. Each chapter connects the main reading to supplementary explanations and practice.
+**Start with [Chapter 0](chapter-00.md).** Read each chapter, trace the worked example, then answer the self-check before opening its answers. The original slides and assignments sit alongside the lesson for further practice.
 
 ## Reading map
 
-| Step | Main topic | How the two collections connect |
+| Step | Main topic | What you will do |
 | --- | --- | --- |
-| [Chapter 0](chapter-00.md) | Why computer architecture? | Fall25 course motivation and scope |
-| [Chapter 1](chapter-01.md) | History and performance | Fall25 design tradeoffs and CPU time |
-| [Chapter 2](chapter-02.md) | Measuring computers | Fall25 throughput, benchmarks and Amdahl’s law |
-| [Foundations bridge](foundations.md) | Data representation and digital logic | Earlier detailed lectures and exercises before LC-3 |
-| [Chapter 3](chapter-03.md) | LC-3 components and ISA | Earlier von Neumann explanation plus Fall25 machine model |
-| [Chapter 4](chapter-04.md) | Programming in LC-3 | Fall25 worked examples plus earlier debugging explanations |
-| [Chapter 5 and 5+](chapter-05.md) | Control flow, hazards and assembly | Three distinct Fall25 readings, earlier exercises and example files |
-| [Chapter 6](chapter-06.md) | Assembly, calls and data structures | Fall25 reading blocks, symbol-table supplement and project choices |
-| [Chapter 7](chapter-07.md) | High-level languages and C builds | Fall25 overview plus earlier Linux, C basics and debugging |
-| [Chapter 8](chapter-08.md) | C indirection, pointers and arrays | Fall25 introduction plus deeper pointer practice |
-| [C extensions](c-extensions.md) | Files, structures, linked lists and recursion | Older topics carried forward after Chapter 8 |
+| [Chapter 0](chapter-00.md) | Why computer architecture? | Follow a loop from source code to the machine state it changes. |
+| [Chapter 1](chapter-01.md) | History and performance | Explain a design tradeoff and calculate CPU time. |
+| [Chapter 2](chapter-02.md) | Measuring computers | Pick a benchmark metric and estimate an improvement with Amdahl's law. |
+| [Foundations bridge](foundations.md) | Data representation and digital logic | Decode signed bits and explain how registers store a result. |
+| [Chapter 3](chapter-03.md) | LC-3 components and instruction set | Decode a machine word and trace a load, an addition and a branch. |
+| [Chapter 4](chapter-04.md) | Programming in LC-3 | Assemble and step through a multiplication program. |
+| [Chapter 5 and 5+](chapter-05.md) | Control flow, hazards and assembly | Count characters in LC-3 and explain where a pipeline may stall. |
+| [Chapter 6](chapter-06.md) | Assembly, calls and data structures | Save a return address across a nested call and compare stacks, queues and lists. |
+| [Chapter 7](chapter-07.md) | High-level languages and C builds | Build a C character counter and run it with redirected input. |
+| [Chapter 8](chapter-08.md) | C indirection, pointers and arrays | Walk a string and explain whether a pointer still refers to a live object. |
+| [C extensions](c-extensions.md) | Files, structures, linked lists and recursion | Read a named file, release a list and trace a recursive call. |
 
 ## Choose a way through
 
-- **Following the course:** work down the reading map, completing the linked exercises as you go.
-- **Looking up a concept:** use the chapter descriptions or site search. Search covers these guide pages, not the full text inside PDF/PPTX downloads.
-- **Practicing:** use the [assignment index](assignments.md). Original solutions appear in expandable sections after the relevant exercises.
+- **Following the course.** Work down the reading map and try the linked exercises. The [LC-3 setup](chapter-04.md#assemble-and-run-the-example) and the [C build steps](chapter-07.md#build-and-run-it-from-a-shell) appear when you need them.
+- **Looking up a concept.** Use site search to find the explanations and examples on these pages. PDFs and slide decks are separate downloads.
+- **Finding more practice.** Use the [assignment index](assignments.md) and [recommended textbooks](sources.md#recommended-textbooks). Open the original solutions after you attempt the exercise.
 
 ## About this first collection
 

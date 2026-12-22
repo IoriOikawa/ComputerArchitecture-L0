@@ -1,6 +1,6 @@
 # Computer Architecture L0
 
-A MkDocs Material course library connecting the Fall25 chapter sequence with earlier lectures, exercises and projects. The first audience is self-learners who have some programming experience.
+A computer architecture course for self-learners who know a little programming. Its web chapters follow the Fall 2025 sequence and draw on the earlier lectures, exercises and projects.
 
 <p align="center">
   <a href="docs/assets/images/course-cover.png">
@@ -26,18 +26,18 @@ The tested top-level dependencies are pinned in `requirements.txt`; transitive d
 
 ## Content
 
-- [Reading map](docs/library/index.md): Fall25 Chapters 0–8, a foundations bridge and C extensions.
+- [Reading map](docs/library/index.md): Chapters 0–8, a foundations bridge and C extensions, with worked examples and self-checks.
 - [Assignment index](docs/library/assignments.md): practice and projects connected to their prerequisites.
 - [Known corrections](docs/library/errata.md): notes accompanying unchanged historical files.
-- [Source coverage](docs/library/sources.md): attribution, downloads and remaining source reconciliation.
+- [Sources and recommended textbooks](docs/library/sources.md): attribution, reading by topic and the download inventory.
 - [Maintainer record](materials/README.md): source selection, provenance and import boundaries.
 
 Original downloads live in `docs/assets/materials/`. The library currently includes about 107 MiB of teaching documents. `materials/catalog.json` maps each downloaded file to its original relative path and SHA-256. Keep those records current when replacing files.
 
-Chapter guide pages are searchable. PDF/PPTX contents are not automatically included in MkDocs search. The source PDFs retain historical classroom dates and logistics; they are not current self-study requirements.
+Site search covers the web chapters and their examples. The source PDFs retain the historical classroom dates and logistics. Self-study instructions are on the web pages.
 
 ## Publishing
 
-No deployment is configured by this import. Set `site_url` to the actual public website URL before publishing. The previous value pointed to a university course-catalog page and has been removed. Review source notices and the unresolved versions in the maintainer record before preparing a public release.
+The [Pages workflow](.github/workflows/deploy-pages.yml) runs a strict build and publishes pushes to `master`. Use the local preview to review chapter edits before publishing them. [Published course site](https://iorioikawa.github.io/ComputerArchitecture-L0/)
 
 The repository's MIT license does not override authorship or notices in imported teaching documents. See the individual source files and the source-coverage page.

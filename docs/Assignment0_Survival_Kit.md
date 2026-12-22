@@ -1,7 +1,7 @@
 # Assignment 0: Build Your LC-3 Survival Kit  
 
 !!! note "Archived Fall25 assignment"
-    The dates and classroom submission instructions below belong to the original course. For self-study, use this alongside [Chapter 3](library/chapter-03.md) and the [assignment library](library/assignments.md). A [readable PDF](assets/materials/f25-a0.pdf) is also available. A separate worksheet template was not located in the imported materials.
+    The dates and classroom submission instructions below belong to the original course. For self-study, start with [Chapter 3](library/chapter-03.md) and copy the [coding and tracing tables in Chapter 4](library/chapter-04.md#start-your-survival-kit). The [archived assignment PDF](assets/materials/f25-a0.pdf) is also available.
 
 ## Overview  
 In this assignment, you will design and assemble your own **LC-3 Survival Kit**—a personalized set of study and problem-solving tools to help you master the LC-3 assembly language and computer architecture concepts. This kit should be practical, easy to use, and tailored for students like you, who will rely on it throughout the course.  

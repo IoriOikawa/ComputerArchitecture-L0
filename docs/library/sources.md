@@ -6,6 +6,33 @@ The main chapter PDFs identify **Fengkai Wang (Iori Oikawa), Drew University, Fa
 
 This index does not relicense third-party teaching materials under the website code license. Preserve the individual files' authorship and notices when adapting them.
 
+## Recommended textbooks
+
+Both Drew syllabi name Patt and Patel's book. The Fall 2025 slide recommendations add a hardware building path and an advanced architecture text. Choose by topic and edition from the readings below. [Fall 2025 reading slides, pages 3–6](../assets/materials/f25-ch01.pdf#page=3)
+
+### Patt and Patel
+
+Yale N. Patt and Sanjay J. Patel, *Introduction to Computing Systems: From Bits & Gates to C/C++ & Beyond*. The web chapters use the third edition's numbering. If you have the second edition, look up the topic by name. [McGraw Hill third-edition contents](https://www.mheducation.com/highered/product/Introduction-to-Computing-Systems-From-Bits-and-Gates-to-C-C%2B%2B-and-Beyond-Patt.html)
+
+| Start from this site | Look up in the book |
+| --- | --- |
+| [Chapter 0](chapter-00.md) | Chapter 1 for computing and abstraction |
+| [Foundations](foundations.md) | Chapters 2–3 for data representation and logic |
+| [Chapter 3](chapter-03.md) | Chapters 4–5 and Appendix A for the stored-program model and LC-3 |
+| [Chapters 4](chapter-04.md) and [5](chapter-05.md) | Chapters 6–7 for programming and assembly |
+| [Chapter 6](chapter-06.md) | Chapters 7–10 for assembly, data structures, input/output and a calculator |
+| [Chapter 7](chapter-07.md) | Chapters 11–15 for C, control, functions and debugging |
+| [Chapter 8](chapter-08.md) | Chapter 16 for pointers and arrays |
+| [C extensions](c-extensions.md) | Chapters 17–19 for recursion, file I/O and dynamic structures |
+
+### Nisan and Schocken
+
+Noam Nisan and Shimon Schocken, *The Elements of Computing Systems*. Use Projects 1 and 3 to build gates and memory after [Foundations](foundations.md). After [Chapter 6](chapter-06.md), try Project 6 for an assembler or Project 7 for a stack-based virtual machine. The projects use the book's Hack architecture and its own instruction formats. [MIT Press second edition](https://mitpress.mit.edu/9780262539807/the-elements-of-computing-systems/) · [Nand to Tetris projects](https://www.nand2tetris.org/course)
+
+### Hennessy and Patterson
+
+John L. Hennessy and David A. Patterson, *Computer Architecture: A Quantitative Approach*, sixth edition. Chapter 1 extends the design and performance questions in [Chapters 1](chapter-01.md) and [2](chapter-02.md). The opening of Chapter 3 extends the pipeline and dependency examples in [Chapter 5](chapter-05.md). [Morgan Kaufmann sixth edition](https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1)
+
 ## What is included
 
 - All 11 Fall25 chapter PDF readings, including Chapter 5+ and the distinct Chapter 5 alternate.
@@ -23,7 +50,7 @@ Other Assignment 0 and C-project exports remain recorded as alternatives. Mixed 
 
 ## Using the archive
 
-The chapter pages provide topic guidance, page ranges and connections. Search indexes those guide pages; it does not index the full PDF/PPTX text. Historical deadlines and classroom platforms remain visible inside the preserved originals. Known corrections are collected on the [errata page](errata.md).
+The web chapters combine the Fall 2025 and earlier lessons with worked examples and self-checks. The reading sections on each page point to the source chapters, selected pages and practice. Search indexes the web text. Historical deadlines and classroom platforms remain visible inside the preserved originals. Known corrections are collected on the [errata page](errata.md).
 
 ## Download inventory
 

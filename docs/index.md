@@ -2,7 +2,7 @@
 
 Welcome to your first step into Computer Architecture!
 
-**[Explore the course materials library](library/index.md)** to follow the Fall25 chapter sequence with earlier lectures and exercises placed alongside it. Start with the reading map, or go directly to [assignments and projects](library/assignments.md). Check the [known corrections](library/errata.md) when using the archived slides.
+**[Start with Chapter 0](library/chapter-00.md)** if you know a little programming and want to understand how computers run it. The [course reading map](library/index.md) guides you from performance and digital logic through LC-3 to C. Each chapter includes a worked example, self-checks and further reading. Use [assignments and projects](library/assignments.md) for longer practice and [known corrections](library/errata.md) when reading the archived slides.
 
 <figure>
   <a href="assets/images/course-cover.png">
@@ -15,7 +15,7 @@ The online material you are about to see will help you bridging the gap between 
 
 ## What are these materials for?
 
-This part of Computer Architecture is focusing on the user's side, touching the programming system to the assembly, and machine code. The machine code we are using is called Little Computer - 3, or LC-3, a commonly used architecture in the United States' colleges. The programming system's side is in C language (C89). We will be talking mostly a 'professional user' would like to know. So you will be able to:
+We use the Little Computer 3 (LC-3), a teaching architecture, to study machine instructions and assembly. Then we use C to connect the same ideas to programs written in a higher-level language. The new C examples follow C89 conventions. The course gives you a foundation for the following tasks.
 
 * Pick the correct hardware wisely.
 * Know your bottleneck is on the software side or hardware side.
