@@ -420,13 +420,13 @@
   const isaModels = {
     arm: {
       pointer: "x0", count: "x1", byte: "w2",
-      init: ["mov x1, #0"], load: "ldrb w2, [x0]", stop: "cbz w2, .Ldone",
+      clear: "mov x1, #0", load: "ldrb w2, [x0]", stop: "cbz w2, .Ldone",
       compare: "cmp w2, #65", skip: "b.ne .Ladvance", add: "add x1, x1, #1",
       advance: "add x0, x0, #1", loop: "b .Lloop", result: "mov x0, x1", ret: "ret",
     },
     rv: {
       pointer: "a0", count: "a1", byte: "t0",
-      init: ["addi a1, zero, 0", "addi t1, zero, 65"], load: "lbu t0, 0(a0)",
+      clear: "addi a1, zero, 0", setTarget: "addi t1, zero, 65", load: "lbu t0, 0(a0)",
       stop: "beq t0, zero, .Ldone", skip: "bne t0, t1, .Ladvance", add: "addi a1, a1, 1",
       advance: "addi a0, a0, 1", loop: "jal zero, .Lloop", result: "addi a0, a1, 0",
       ret: "jalr zero, 0(ra)",
@@ -435,30 +435,39 @@
 
   function isaTrace(model, text) {
     const trace = [];
+    const target = "A".charCodeAt(0);
     let offset = 0;
-    let count = null;
+    let count = 0;
     let byte = null;
+    let zFlag = null;
+    let targetRegister = null;
     let result = null;
     const record = (instruction, explanation) => {
-      trace.push({ instruction, explanation, offset, count, byte, result });
+      trace.push({ instruction, explanation, offset, count, byte, zFlag, targetRegister, result });
     };
-    count = 0;
-    model.init.forEach((instruction, index) => record(instruction,
-      index === 0 ? "Clear the count." : "Put the ASCII code for A in t1."));
+    record(model.clear, "Start the count at 0.");
+    if (model.setTarget) {
+      targetRegister = target;
+      record(model.setTarget, "Put the ASCII code for A in t1.");
+    }
     for (const character of [...text, "\0"]) {
       byte = character.charCodeAt(0);
-      record(model.load, character === "\0" ? "Read the terminating zero." : "Read " + character + ".");
-      record(model.stop, byte === 0 ? "Zero. Branch to .Ldone." : "Continue to the comparison.");
+      record(model.load, byte === 0 ? "Read the terminating zero." : "Read " + character + ".");
+      record(model.stop, byte === 0 ? "The byte is zero. Jump to .Ldone." : "Keep going. The byte is nonzero.");
       if (byte === 0) {
         result = count;
-        record(model.result, "Set the return value.");
+        record(model.result, "Copy the count into " + model.pointer + ".");
         record(model.ret, "Return to the caller.");
         break;
       }
-      if (model.compare) record(model.compare, "Compare the byte with 65 and set flags.");
-      record(model.skip, character === "A" ? "The byte matches. Continue to the increment."
-        : "The byte differs. Branch past the increment.");
-      if (character === "A") {
+      const matches = byte === target;
+      if (model.compare) {
+        zFlag = Number(matches);
+        record(model.compare, "Compare " + byte + " with " + target + ". Z becomes " + zFlag + ".");
+      }
+      record(model.skip, matches ? "The byte matches. Continue to the increment."
+        : "The byte differs. Jump to .Ladvance and skip the increment.");
+      if (matches) {
         count += 1;
         record(model.add, "Add one to the count.");
       }
@@ -471,6 +480,7 @@
 
   function initIsa(root) {
     const view = labView(root);
+    view.controls.after(view.status);
     const architecture = select(view.controls, "ISA", [["arm", "Arm AArch64"], ["rv", "RISC-V RV64I"]], () => update());
     const input = select(view.controls, "Input", strings, () => update());
     let trace = isaTrace(isaModels[architecture.value], input.value);
@@ -481,25 +491,37 @@
     const reset = stepper(view, "Execute instruction", () => trace.length, (step) => {
       const model = isaModels[architecture.value];
       const state = trace[step - 1];
-      const pointer = state?.result == null
-        ? "address of byte " + (state?.offset ?? 0) : "return value " + state.result;
-      view.detail.replaceChildren(table("State after the instruction", ["Item", "Value"], [
-        ["Instruction", state?.instruction ?? "Ready"],
-        [model.pointer, pointer], [model.count, state?.count ?? "—"],
-        [model.byte, state?.byte ?? "—"],
-      ]));
+      const offset = state?.result == null ? (state?.offset ?? 0) : null;
+      const argument = offset === null ? "return value " + state.result : "address of byte " + offset;
+      const bytes = [...input.value, "\0"].map((letter, index) => [
+        "Byte " + index + (index === offset ? " (pointer)" : ""),
+        letter === "\0" ? "\\0" : letter,
+        index === offset ? "active" : undefined,
+      ]);
+      const comparison = model.compare ? [["Z flag", state?.zFlag ?? "—"]]
+        : [["t1", state?.targetRegister ?? "—"], ["zero", 0]];
+      view.detail.replaceChildren(
+        tiles(bytes),
+        table("Instruction and register trace", ["Item", "Value"], [
+          ["Just executed", state?.instruction ?? "—"],
+          ["Next instruction", trace[step]?.instruction ?? "Caller"],
+          [model.pointer, argument], [model.count, state?.count ?? "—"],
+          [model.byte, state?.byte ?? "—"], ...comparison,
+        ]),
+      );
       view.status.textContent = state ? "Step " + step + " of " + trace.length + ". " + state.explanation
         : "The first argument points to byte 0. Step to initialize the count.";
     });
   }
 
-  const gpuPatterns = { grouped: "AAAABNNN", mixed: "ABANANAN" };
+  const gpuPatterns = { grouped: "AAABNN", mixed: "BANANA" };
+  const lanesPerGroup = 3;
 
   function gpuSteps(input) {
     const steps = [];
-    for (let start = 0; start < input.length; start += 4) {
+    for (let start = 0; start < input.length; start += lanesPerGroup) {
       for (const match of [true, false]) {
-        const lanes = [...input.slice(start, start + 4)].map((letter) => (letter === "A") === match);
+        const lanes = [...input.slice(start, start + lanesPerGroup)].map((letter) => (letter === "A") === match);
         if (lanes.some(Boolean)) steps.push({ start, match, lanes });
       }
     }
@@ -508,10 +530,17 @@
 
   function initGpu(root) {
     const view = labView(root);
-    const choice = select(view.controls, "Layout", [["grouped", "Grouped matches"], ["mixed", "Mixed matches"]], () => reset());
-    const reset = stepper(view, "Run next path", () => gpuSteps(gpuPatterns[choice.value]).length, (step) => {
+    view.controls.after(view.status);
+    const choice = select(view.controls, "Layout", [
+      ["grouped", "Grouped matches"], ["mixed", "Mixed matches"],
+    ], () => update());
+    let steps = gpuSteps(gpuPatterns[choice.value]);
+    function update() {
+      steps = gpuSteps(gpuPatterns[choice.value]);
+      reset();
+    }
+    const reset = stepper(view, "Run next path", () => steps.length, (step) => {
       const input = gpuPatterns[choice.value];
-      const steps = gpuSteps(input);
       const current = steps[step - 1];
       const results = Array(input.length).fill(null);
       for (const { start, match, lanes } of steps.slice(0, step)) {
@@ -519,10 +548,10 @@
           if (active) results[start + index] = Number(match);
         });
       }
-      const groups = [0, 4].map((start) => {
+      const groups = [0, lanesPerGroup].map((start, groupIndex) => {
         const picked = current?.start === start;
-        const label = element("p", "Group " + (start / 4 + 1));
-        const lanes = tiles([...input.slice(start, start + 4)].map((letter, index) => [
+        const label = element("p", "Group " + (groupIndex + 1));
+        const lanes = tiles([...input.slice(start, start + lanesPerGroup)].map((letter, index) => [
           "Lane " + index + (picked ? (current.lanes[index] ? " active" : " idle") : ""),
           letter + " → " + (results[start + index] ?? "—"),
           picked && current.lanes[index] ? "active" : undefined,
@@ -530,12 +559,17 @@
         return [label, lanes];
       }).flat();
       view.detail.replaceChildren(...groups);
-      view.status.textContent = current
-        ? "Path " + step + " of " + steps.length + ". Group " + (current.start / 4 + 1) +
-          " writes " + Number(current.match) + " in the active lanes." +
-          (step === steps.length ? " Sum the lane results: " +
-            results.reduce((sum, result) => sum + result, 0) + " matches." : "")
-        : "Predict which lanes will write 1 together.";
+      if (!current) {
+        view.status.textContent = "Predict which lanes will work together in each group.";
+        return;
+      }
+      const activeLanes = current.lanes.flatMap((active, index) => active ? [index] : []);
+      const laneLabel = activeLanes.length === 1 ? "lane " : "lanes ";
+      const groupNumber = current.start / lanesPerGroup + 1;
+      view.status.textContent = "Path " + step + " of " + steps.length + ". Group " + groupNumber +
+        " uses " + laneLabel + activeLanes.join(", ") + " to write " + Number(current.match) + "." +
+        (step === steps.length ? " Add the lane results to get " +
+          results.reduce((sum, result) => sum + result, 0) + " matches." : "");
     });
   }
 

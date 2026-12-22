@@ -35,7 +35,7 @@ Use the [assignment index](assignments.md) after the relevant lesson. The readin
 | [Chapter 8 · C and pointers](chapter-08.md) | Walk a string with a pointer and change a value through its address. |
 | [C Extensions · Files, lists and recursion](c-extensions.md) | Read a file, follow and free a list, and trace a recursive call. |
 | [Chapter 9 · Why caches help](cache.md) | Predict hits and misses, compare two cache layouts and calculate average access time. |
-| [Chapter 10 · Arm, RISC-V and GPUs](isa-parallelism.md) | Trace the same loop on two ISAs and see how GPU threads share work. |
+| [Chapter 10 · Arm, RISC-V and GPUs](isa-parallelism.md) | Trace the registers and branches of the same loop on two ISAs, then predict which GPU lanes work together. |
 | [From L0 to L1](level-1.md) | Compare issue policies and see where to continue with Princeton's architecture courses. |
 
 ## Practice in the browser { #choose-a-way-through }
