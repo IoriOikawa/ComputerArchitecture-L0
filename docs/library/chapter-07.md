@@ -99,7 +99,7 @@ file banana-staged
 ./banana-staged
 ```
 
-The `cc` command asks the linker to combine the object file with the code needed to start the program. It also tells the linker where to find `printf`. The slide shows library code going into the executable. With shared libraries, the executable records which library it needs, and that library is loaded when the program runs. The new executable `banana-staged` should also print `3`. [Fall 2025 linking, p. 49](../assets/materials/f25-ch07.pdf#page=49)
+The `cc` command asks the linker to combine the object file with the code needed to start the program. It also tells the linker where to find `printf`. The slide shows library code going into the executable. With shared libraries, the executable records which library it needs, and that library is loaded when the program runs. The new executable `banana-staged` should also print `3`. [Fall 2025 linking, p. 49](../assets/materials/f25-ch07.pdf#page=49) · [Corrected command in the archived slides](errata.md#c-linking-command)
 
 ??? note "See a missing definition at link time"
 

@@ -42,7 +42,7 @@ One addition changes a register once. In a loop, the processor can run the same 
 
 ## Trace a loop that counts letters { #follow-one-loop-down-to-the-machine }
 
-The 2024 assembly lecture counts how often a character appears in a file. Chapter 4 of the 2025 slides revisits the same task. Start with a short input you can trace by hand. Count how many times uppercase `A` appears in `BANANA`. [Fall 2024 character-count flowchart, p. 16](../assets/materials/f24-assembly.pdf#page=16) · [Fall 2025 counting loop, p. 58](../assets/materials/f25-ch04.pdf#page=58)
+The 2024 assembly lecture counts how often a character appears in a file. Chapter 4 of the 2025 slides revisits the same task. Start with a short input you can trace by hand. Count how many times uppercase `A` appears in `BANANA`. [Fall 2024 character-count exercise, p. 16](../assets/materials/f24-assembly.pdf#page=16) · [Fall 2025 counting loop, p. 58](../assets/materials/f25-ch04.pdf#page=58)
 
 ```text
 count = 0
@@ -66,7 +66,7 @@ Write down `count` after each character. `B` leaves it at zero. The first `A` ra
 
     The last four counts are 1, 2, 2 and 3. If your final count differs, find the first row where your value differs from this trace.
 
-The flowchart keeps the count in register `R2` and the address of the current character in `R3`. An **address** names a location in memory. One decision checks whether the input is finished. The next asks whether the current character matches the target. [Fall 2024 character-count flowchart, p. 16](../assets/materials/f24-assembly.pdf#page=16)
+The flowchart keeps the count in register `R2` and the address of the current character in `R3`. An **address** names a location in memory. One decision checks whether the input is finished. The next asks whether the current character matches the target. [Fall 2025 character-count flowchart, p. 58](../assets/materials/f25-ch04.pdf#page=58)
 
 The program adds one to `R2` when it finds a match. Either way, it then advances `R3` to the next character. A **branch** is an instruction that can change which instruction runs next. The program uses branches to skip the addition on a mismatch and to return to the top of the loop.
 
@@ -114,7 +114,7 @@ Two processors can follow the same instruction rules and take different amounts 
 
 - **Main lecture.** Revisit pages 11–12 and 16–18 for the instruction set diagram, the addition and Hello World. The quiz begins on page 22. The circuit questions return in [Foundations](foundations.md#compute-a-bit-and-remember-it). [Fall 2025 Chapter 0 slides](../assets/materials/f25-ch00.pdf) · [Download the Chapter 0 PDF](../assets/materials/f25-ch00.pdf){: download="" }
 - **Textbook.** For a longer introduction to abstraction and how a problem becomes a program, read Chapter 1 of [Patt and Patel](sources.md#patt-and-patel).
-- **The same loop later.** In [Chapter 5](chapter-05.md#trace-a-character-count), trace the count as instructions on the Little Computer 3 (LC-3) teaching machine. In [Chapter 7](chapter-07.md#write-the-loop-in-c), write the loop in C and run it on input from a file.
+- **The same loop later.** In Chapter 5, trace the count as instructions on the Little Computer 3 (LC-3) teaching machine. In Chapter 7, write the loop as a C function. In the C extensions, let the program open the input file. [LC-3 trace](chapter-05.md#trace-a-character-count) · [C function](chapter-07.md#write-the-loop-in-c) · [File input](c-extensions.md#read-from-a-named-file)
 
 The slides and exercises retain their original course dates and classroom instructions. [Source notes](sources.md) · [Known corrections](errata.md)
 

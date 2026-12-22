@@ -24,7 +24,7 @@ Now compare two ways to do one count. You'll use both clocks to see how long it 
 
 ## Design a fair benchmark
 
-A **benchmark** specifies the job, the input and what you measure. The 2024 assembly example counts matches for one character in a file. Here we'll count the uppercase `A` in the same text two ways. Version A is the loop you traced in Chapter 0. Version B asks Python's `count` method to do the scan. [Fall 2024 character-count flowchart, p. 16](../assets/materials/f24-assembly.pdf#page=16) · [Fall 2025 benchmark suites, p. 16](../assets/materials/f25-ch02.pdf#page=16)
+A **benchmark** specifies the job, the input and what you measure. The 2024 assembly example counts matches for one character in a file. Here we'll count the uppercase `A` in the same text two ways. Version A is the loop you traced in Chapter 0. Version B asks Python's `count` method to do the scan. [Fall 2024 character-count exercise, p. 16](../assets/materials/f24-assembly.pdf#page=16) · [Fall 2025 benchmark suites, p. 16](../assets/materials/f25-ch02.pdf#page=16)
 
 1. **Fix the input and check the result.** Both versions scan `BANANA` repeated one million times. Each `BANANA` has three uppercase `A` characters, so both counts should be 3,000,000.
 2. **Time the same part.** Make the text before starting the timers. Measure one complete scan at a time on the same machine, using the same Python version. Record the machine and Python version with your results.

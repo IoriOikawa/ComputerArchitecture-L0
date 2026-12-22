@@ -24,7 +24,7 @@ The lecture's other examples show how available parts and the job at hand shaped
 | --- | --- |
 | [Leibniz's calculator, p. 9](../assets/materials/f25-ch01.pdf#page=9) | A mechanical calculator can perform all four basic arithmetic operations. [Computer History Museum on the calculator](https://www.computerhistory.org/revolution/calculators/1/49/198) |
 | [Zuse Z1, p. 12](../assets/materials/f25-ch01.pdf#page=12) | Mechanical parts can follow a program. The machine was unreliable in use. [German Patent and Trade Mark Office on Zuse](https://www.dpma.de/en/explore/milestones/computer-pioneers/konrad-zuse) |
-| [IBM 608, p. 15](../assets/materials/f25-ch01.pdf#page=15) | Transistor circuits can do the work of vacuum tubes in a calculator. [Columbia University on the IBM 608](https://www.columbia.edu/cu/computinghistory/608.html) |
+| [IBM 608, p. 15](../assets/materials/f25-ch01.pdf#page=15) | Transistor circuits can do the work of vacuum tubes in a calculator. [IEEE history of the IBM 608](https://ibm1401.computerhistory.org/IBM1401_IEEE_SSCS_Mag_Jan2010-100DPI.pdf#page=3) |
 | [Intel 4004, p. 18](../assets/materials/f25-ch01.pdf#page=18) | A programmable processor can fit on one chip. [Intel on the 4004](https://www.intel.com/content/www/us/en/history/virtual-vault/articles/the-intel-4004.html) |
 
 ## What does your workload need?
