@@ -573,59 +573,162 @@
     });
   }
 
-  const schedules = { single: [1, 5, 6], wide: [1, 5, 5], out: [1, 5, 1] };
-  const durations = [4, 1, 3];
+  const scheduledInstructions = [
+    { id: "I1", label: "Load", duration: 4, dependsOn: null },
+    { id: "I2", label: "Add", duration: 1, dependsOn: "I1" },
+    { id: "I3", label: "Multiply", duration: 3, dependsOn: null },
+  ];
+  const issuePolicies = {
+    single: { width: 1, inOrder: true },
+    wide: { width: 2, inOrder: true },
+    out: { width: 2, inOrder: false },
+  };
+
+  function buildSchedule({ width, inOrder }) {
+    const issued = new Map();
+    for (let cycle = 1; issued.size < scheduledInstructions.length; cycle++) {
+      let slots = width;
+      for (const instruction of scheduledInstructions) {
+        if (issued.has(instruction.id)) continue;
+        const dependency = issued.get(instruction.dependsOn);
+        const ready = instruction.dependsOn === null || dependency?.finish < cycle;
+        if (!ready) {
+          if (inOrder) break;
+          continue;
+        }
+        issued.set(instruction.id, {
+          ...instruction, start: cycle, finish: cycle + instruction.duration - 1,
+        });
+        if (--slots === 0) break;
+      }
+    }
+
+    let previousCommit = 0;
+    return scheduledInstructions.map(({ id }) => {
+      const entry = issued.get(id);
+      previousCommit = Math.max(entry.finish, previousCommit) + 1;
+      return { ...entry, commit: previousCommit };
+    });
+  }
+
+  function executionAt(instruction, cycle, loadFinish) {
+    if (cycle > instruction.finish) return "—";
+    if (cycle === instruction.finish) {
+      return instruction.start === cycle ? "Starts and finishes" : "Finish";
+    }
+    if (cycle === instruction.start) return "Start";
+    if (cycle > instruction.start) return "Run";
+    if (instruction.dependsOn && cycle <= loadFinish) return "Wait for r1";
+    return "Wait to issue";
+  }
 
   function initIssue(root) {
     const view = labView(root);
+    view.controls.after(view.status);
     const policy = select(view.controls, "Issue policy", [
-      ["single", "One per cycle, in order"], ["wide", "Two per cycle, in order"],
-      ["out", "Two per cycle, choose ready instructions"],
+      ["single", "Single issue, in order"], ["wide", "Dual issue, in order"],
+      ["out", "Dual issue, out of order"],
     ], () => reset());
-    const length = () => Math.max(...schedules[policy.value].map((start, index) => start + durations[index] - 1));
+    const commitLabel = element("label", undefined, "course-lab__field");
+    const showCommit = element("input");
+    showCommit.type = "checkbox";
+    showCommit.addEventListener("change", () => reset());
+    commitLabel.append(showCommit, "Show in-order commit");
+    view.controls.append(commitLabel);
+
+    const schedules = Object.fromEntries(Object.entries(issuePolicies).map(([key, settings]) => [key, buildSchedule(settings)]));
+    const length = () => Math.max(...schedules[policy.value].map(({ finish, commit }) => showCommit.checked ? commit : finish));
     const reset = stepper(view, "Advance one cycle", length, (cycle) => {
-      const starts = schedules[policy.value];
-      const rows = starts.map((start, index) => {
-        const finish = start + durations[index] - 1;
-        const labels = ["I1 · Load", "I2 · Add", "I3 · Multiply"];
-        if (cycle < start) return [labels[index], "—", "Waiting"];
-        return [labels[index], start, cycle >= finish ? "Complete at " + finish : "Executing"];
+      const schedule = schedules[policy.value];
+      const loadFinish = schedule[0].finish;
+      const headings = ["Cycle", ...schedule.map(({ id, label }) => id + " · " + label)];
+      if (showCommit.checked) headings.push("Commits");
+      const rows = Array.from({ length: cycle }, (_, index) => {
+        const tick = index + 1;
+        const row = [tick, ...schedule.map((instruction) => executionAt(instruction, tick, loadFinish))];
+        if (showCommit.checked) row.push(schedule.find(({ commit }) => commit === tick)?.id ?? "—");
+        return row;
       });
-      view.detail.replaceChildren(table("Instruction progress",
-        ["Instruction", "Start cycle", "Execution state"], rows,
-        (row, column) => column === 2 && cycle >= starts[row] ? "active" : undefined));
-      view.status.textContent = cycle === 0
-        ? "Ready to issue. I2 needs I1's loaded value. I3 can run independently."
-        : cycle === length() ? "All execution is complete at cycle " + cycle + "."
-          : "Cycle " + cycle + ".";
+      const snapshot = [table("Cycle history", headings, rows, (row, column) => {
+        if (row !== cycle - 1) return undefined;
+        return String(rows[row][column]).startsWith("Wait") ? "wait" : "active";
+      })];
+      if (showCommit.checked) {
+        const results = schedule.map(({ id, finish, commit }) => [
+          id, cycle >= finish ? "Ready" : "Not ready", cycle >= commit ? "Committed"
+            : cycle >= finish ? "Waiting to commit" : "Pending",
+        ]);
+        snapshot.push(table("Results in program order", ["Instruction", "Result", "Commit status"], results,
+          (row, column) => column === 2 && schedule[row].commit === cycle ? "active" : undefined));
+      }
+      view.detail.replaceChildren(...snapshot);
+
+      if (cycle === 0) {
+        view.status.textContent = "Before cycle 1. I2 needs r1 from I1. I3 has both inputs.";
+        return;
+      }
+      const lastFinish = Math.max(...schedule.map(({ finish }) => finish));
+      const events = ["Cycle " + cycle + "."];
+      for (const { id, start, finish, commit } of schedule) {
+        if (start === cycle) events.push(id + " starts.");
+        if (finish === cycle) events.push(id + " finishes.");
+        if (showCommit.checked && commit === cycle) events.push(id + " commits.");
+      }
+      if (cycle < schedule[1].start) events.push("I2 waits for r1.");
+      if (cycle === lastFinish) events.push("All three instructions have finished.");
+      if (showCommit.checked && schedule[2].finish <= cycle && cycle < schedule[2].commit) {
+        events.push("I3 holds its result until the older instructions commit.");
+      }
+      view.status.textContent = events.join(" ");
     });
   }
 
   const hazardCases = {
-    raw: ["A load will write R1. A younger add wants to read R1 now.", false,
-      "The add needs the value from the load. This is read after write (RAW)."],
-    waw: ["An older instruction will write R1. A younger instruction that also writes R1 asks to issue.", false,
-      "R1 already has a writer. This is write after write (WAW)."],
-    war: ["A younger instruction has a result for R1. An older instruction still needs to read the old R1.", false,
-      "Keep the old value until the older instruction reads it. This is write after read (WAR)."],
-    busy: ["The multiplier is still running an older instruction. An independent multiply asks to issue.", false,
-      "The instruction needs a unit that is still busy. This is a structural hazard."],
-    ready: ["An independent add has two ready inputs, no pending writer for its destination and a free unit.", true,
-      "The add can proceed. Its inputs, destination and execution unit are available."],
+    raw: {
+      label: "I2 reads r1", step: "Read r1 for I2",
+      record: [["Writer of r1", "I1, result pending"], ["Second input r3", "Ready"]],
+      proceed: false,
+      reason: "I2 needs the new r1 from I1. Wait for I1 to write it. This is read after write (RAW).",
+    },
+    ready: {
+      label: "I3 reads its own inputs", step: "Read r5 and r6 for I3",
+      record: [["Multiplier", "Reserved for I3"], ["Inputs r5 and r6", "Both ready"], ["I2", "Waiting for r1"]],
+      proceed: true,
+      reason: "I3 can read both inputs and start while I2 waits for r1.",
+    },
+    waw: {
+      label: "Two writers for r1", step: "Reserve r1 for a younger add",
+      record: [["Add unit", "Free"], ["Writer of r1", "I1, result pending"]],
+      proceed: false,
+      reason: "I1 already has the next write to r1. Wait for that write before reserving r1 again. This is write after write (WAW).",
+    },
+    war: {
+      label: "An older reader of r5", step: "Write a younger result to r5",
+      record: [["New value for r5", "Ready"], ["Older multiply", "Still needs the old r5"]],
+      proceed: false,
+      reason: "Wait for the older multiply to read r5 before changing it. This is write after read (WAR).",
+    },
+    busy: {
+      label: "A busy multiplier", step: "Reserve the multiplier for another instruction",
+      record: [["Multiplier", "Running I3"], ["New inputs", "Both ready"]],
+      proceed: false,
+      reason: "Wait until I3 frees the multiplier. This is a structural hazard.",
+    },
   };
 
   function initScoreboard(root) {
     const view = labView(root);
-    const choice = select(view.controls, "Instruction case", [
-      ["raw", "Waiting for a value"], ["waw", "Two writers"],
-      ["war", "An older reader"], ["busy", "Busy multiplier"], ["ready", "Independent add"],
-    ], draw);
+    const choice = select(view.controls, "Instruction case",
+      Object.entries(hazardCases).map(([key, { label }]) => [key, label]), draw);
     function draw() {
-      view.detail.replaceChildren(element("p", hazardCases[choice.value][0]));
+      const { step, record } = hazardCases[choice.value];
+      view.detail.replaceChildren(table("Scoreboard record", ["Item", "State"], [
+        ["Pending step", step], ...record,
+      ]));
       view.status.textContent = "Should the pending step proceed or wait?";
     }
     function check(proceed) {
-      const [, correct, reason] = hazardCases[choice.value];
+      const { proceed: correct, reason } = hazardCases[choice.value];
       view.status.textContent = (proceed === correct ? "Correct. " : "Try again. ") + reason;
     }
     button(view.controls, "Proceed", () => check(true), true);

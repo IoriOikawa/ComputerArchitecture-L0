@@ -174,4 +174,4 @@ Choose **Grouped matches**, then press **Run next path**. Check which lanes are 
 
 Those path counts describe the work within each group. Real GPUs can schedule work from multiple warps, and a compiler can sometimes turn a comparison into 0 or 1 without a branch. To compare how long a CPU and a GPU take, include moving the data and adding the partial results. [Chapter 2 whole-job speedup](chapter-02.md#estimate-the-whole-job-speedup)
 
-Continue with the choices a CPU makes within one thread. Find out how many instructions can start, which ones are ready, and when their results become visible. [From L0 to L1](level-1.md)
+The GPU example split one comparison across letters. Back on a single CPU thread, look for different instructions that can overlap. Can a multiply start while an add waits for a load? [From L0 to L1](level-1.md)

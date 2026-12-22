@@ -36,7 +36,7 @@ Use the [assignment index](assignments.md) after the relevant lesson. The readin
 | [C Extensions · Files, lists and recursion](c-extensions.md) | Read a file, follow and free a list, and trace a recursive call. |
 | [Chapter 9 · Why caches help](cache.md) | Predict hits and misses, compare two cache layouts and calculate average access time. |
 | [Chapter 10 · Arm, RISC-V and GPUs](isa-parallelism.md) | Trace the registers and branches of the same loop on two ISAs, then predict which GPU lanes work together. |
-| [From L0 to L1](level-1.md) | Compare issue policies and see where to continue with Princeton's architecture courses. |
+| [From L0 to L1](level-1.md) | Schedule a load, add and multiply, then check which instructions wait and when they commit. |
 
 ## Practice in the browser { #choose-a-way-through }
 
