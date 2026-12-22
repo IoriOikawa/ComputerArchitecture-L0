@@ -52,6 +52,14 @@ Apply XOR to the corresponding bits of two bytes. The result marks every positio
 
 The comparison is **combinational logic**. Its output depends on the current input bits. When the next letter arrives, the circuit can give a new answer. The count needs to survive that change.
 
+### Try the bit comparison
+
+Pick `B` or `A`. Find which positions differ, then check the XOR row. The counter can add one when that row is all zeros.
+
+<div data-course-lab="bits">
+  <p>Paper check: A is 01000001 and B is 01000010. Their XOR is 00000011. Comparing A with A gives 00000000.</p>
+</div>
+
 ## Add one and keep the result
 
 Binary addition works from right to left. In one column, `1 + 1` gives binary `10`. Write `0` in that column and carry `1` to the next. A **half adder** uses XOR for the sum bit and AND for the carry. A **full adder** also takes a carry from the previous column. Start with a count of `0011` and add `0001`. Follow the carries and check that the result is `0100`. [Fall 2024 full adders, pp. 16–18](../assets/materials/f24-digital-logic-1.pdf#page=16)
@@ -59,6 +67,15 @@ Binary addition works from right to left. In one column, `1 + 1` gives binary `1
 A **multiplexer (MUX)** chooses which input passes to its output. In our counter, the match signal makes that choice. A `0` selects the old count. A `1` selects the old count plus one. [Fall 2024 multiplexer, pp. 14–15](../assets/materials/f24-digital-logic-1.pdf#page=14)
 
 A **register** holds a group of bits for the next turn of the loop. The 2024 diagram shows one storage circuit per bit. A shared **write enable** lets all of them take a new value. When writing is disabled, the register keeps its old bits. A circuit that uses a stored value from a previous step is an example of **sequential logic**. [Fall 2024 latch and register diagrams, pp. 27–28](../assets/materials/f24-digital-logic-1.pdf#page=27) · [Fall 2024 sequential logic, pp. 10–11](../assets/materials/f24-digital-logic-2.pdf#page=10)
+
+<figure class="course-diagram">
+  <ol class="course-flow">
+    <li>Compare the letter with A</li>
+    <li>Use the match bit to select the old count or the count plus one</li>
+    <li>Store the selected count if writing is enabled</li>
+  </ol>
+  <figcaption>The stored count feeds back to the MUX for the next letter.</figcaption>
+</figure>
 
 ### Trace the first four letters of `BANANA` { #check-your-understanding }
 
@@ -74,6 +91,14 @@ Start the four-bit count at `0000`. At the end of each step, the register saves 
 ??? note "Check what changes and what stays stored"
 
     The first `A` selects `0001`, and the register saves it. For `N`, the MUX selects the old count, `0001`. At the last `A`, the MUX selects `0010`. The register still holds `0001` because the write is disabled. With writing enabled on that step, it would hold `0010`, as in the original loop.
+
+### Try a register write
+
+Recreate the first four rows. Before each clock edge, predict both the value the MUX selects and the value the register will keep. Turn off **Write enable** before the second `A`. Then turn writing back on and apply another edge with the same input.
+
+<div data-course-lab="register">
+  <p>Paper check: after B, A, N, the count is 0001. With the next A selected, the MUX outputs 0010. The register holds 0001 with writing disabled and takes 0010 on the next edge with writing enabled.</p>
+</div>
 
 ## From memory to a register { #how-the-two-collections-fit }
 

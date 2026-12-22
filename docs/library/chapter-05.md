@@ -43,6 +43,14 @@ Fill in the difference and the count for the remaining rows. Which zero tells th
 
     At `x3016`, `LDR` sets `Z` from the word itself. The branch to `DONE` skips both the comparison and the pointer advance. `R3` still points at `x3016`, and the program stores 3.
 
+### Try the loop in the browser
+
+Read one word at a time. Predict when the count changes, and watch where the pointer stops. Try the empty string before opening the simulator.
+
+<div data-course-lab="count" data-position="lc3">
+  <p>Paper check: the counts after the letters in BANANA are 0, 1, 1, 2, 2 and 3. The loop stops at x3016.</p>
+</div>
+
 ## Check the trace in the simulator
 
 Save this as `count.asm`. Setup loads the code for `A` into `R1`, flips its bits with `NOT` and adds one to get −65. It also points `R3` at `TEXT` and clears `R2`.
@@ -159,6 +167,14 @@ Look back at the seven words in the paper trace. If the processor always guesses
 ??? note "Read more about dependencies"
 
     The branch reads the condition code written by the load, a **read after write** dependency. Processors that can rearrange work also have to respect cases where an earlier instruction must read before a later write, or two writes must happen in order. Two reads of the same value can go either way, though they may compete for a hardware port. The slides also show how a compiler can sometimes move an independent instruction into a gap. Check condition codes as well as registers before moving an instruction. [Fall 2025 dependencies and scheduling, pp. 36–41](../assets/materials/f25-ch05-hazards.pdf#page=36)
+
+### Try a load-to-branch stall
+
+Advance the five-stage model one cycle at a time. Then replace the branch with an independent `ADD` that uses neither the loaded value nor its condition code. Which instruction can enter execute in cycle 4?
+
+<div data-course-lab="pipeline">
+  <p>Paper check: BRz waits in cycle 4 and executes in cycle 5. The independent ADD executes in cycle 4. This view models only the two instructions.</p>
+</div>
 
 ### Recalculate the branch prediction example
 

@@ -285,4 +285,4 @@ The archive contains a LaTeX draft dated 2022. In question 1, an argument below 
 
 The source files retain their dates and classroom instructions. [Source notes](sources.md) · [Known corrections](errata.md)
 
-[Browse all assignments](assignments.md)
+The file counter reads one character at a time. Next, follow the reads of the in-memory `BANANA` string and see why several neighboring bytes can arrive together. [Continue to Chapter 9 · Why caches help](cache.md) · [Browse all assignments](assignments.md)

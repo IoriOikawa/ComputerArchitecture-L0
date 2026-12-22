@@ -1,15 +1,15 @@
-site_name: ComputerArchitectureL0
+site_name: Computer Architecture L0
 site_url: https://iorioikawa.github.io/ComputerArchitecture-L0/
-site_description: Computer architecture lecture notes, assignments and a connected LC-3 to C reading path.
+site_description: A self-study course with lecture notes and exercises on LC-3, C, caches and processors.
 repo_url: https://github.com/IoriOikawa/ComputerArchitecture-L0
 
 exclude_docs: |
   superpowers/
 
 nav:
-  - Introduction: index.md
+  - Home: index.md
   - Materials Library:
-      - Reading Map: library/index.md
+      - Reading Guide: library/index.md
       - "0 · Why Architecture?": library/chapter-00.md
       - "1 · History and Performance": library/chapter-01.md
       - "2 · Measuring Computers": library/chapter-02.md
@@ -21,6 +21,9 @@ nav:
       - "7 · High-Level Languages and C": library/chapter-07.md
       - "8 · C and Pointers": library/chapter-08.md
       - "Extension · Files and Structures": library/c-extensions.md
+      - "9 · Why Caches Help": library/cache.md
+      - "10 · Arm, RISC-V and GPUs": library/isa-parallelism.md
+      - "From L0 to L1": library/level-1.md
   - Practice:
       - Assignments and Projects: library/assignments.md
       - Original Survival Kit Page: Assignment0_Survival_Kit.md
@@ -57,8 +60,14 @@ theme:
       primary: green
       accent: pink
 
+extra_css:
+  - assets/stylesheets/course.css
+extra_javascript:
+  - assets/javascripts/course-labs.js
+
 markdown_extensions:
   - attr_list
+  - md_in_html
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg

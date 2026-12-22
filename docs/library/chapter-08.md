@@ -50,6 +50,14 @@ Fill in the remaining rows starting with a count of zero. On the last row, does 
 
     The end test reads the zero character at position 6. The loop exits before it checks for a match or advances the pointer. The LC-3 loop did the same thing with `R3` and the zero word. [Chapter 5 paper trace](chapter-05.md#trace-a-character-count)
 
+### Step through the string in your browser
+
+Watch the pointer move by one character at each step. Compare an empty string with `BANANA`. When the count stops, check which element is still under the pointer.
+
+<div data-course-lab="count">
+  <p>Paper check: BANANA stops at &amp;word[6] with a count of 3. The empty string stops at &amp;word[0] with a count of 0.</p>
+</div>
+
 ## Run the pointer version in C
 
 Save this as `pointers.c`. In the call `count_char(word, 'A')`, `word` gives the address of the first element. Inside the function, `p` starts with a copy of that address. The parameter and the local pointer use `const char *` because the function only reads the characters. [Fall 2024 Pointers II, pp. 4–6](../assets/materials/f24-pointers-2.pdf#page=4)

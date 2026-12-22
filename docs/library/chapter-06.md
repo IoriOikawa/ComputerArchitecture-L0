@@ -132,6 +132,14 @@ Save the program as `calls.asm`, assemble it and open `calls.obj`. Set a breakpo
 
     At greater nesting depths, each push uses a fresh word on the stack. The most recent save is the first one a routine restores as the calls return.
 
+### See how saving R7 changes the return
+
+Use the browser trace to check the two return addresses. Each step pauses at a point in the program above. Then skip the restore and predict the destination of the outer `RET`. Use LC3Tools to see the intervening instructions.
+
+<div data-course-lab="calls">
+  <p>Paper check: the inner call saves x3009 in R7. The outer RET should go to x3004. When you skip the restore, the outer RET goes to x3009 instead.</p>
+</div>
+
 ??? note "Use the command-line simulator"
 
     Run these commands in the folder with `calls.asm`. [LC3Tools command-line guide](https://github.com/chiragsakhuja/lc3tools/blob/v2.1.0/docs/CLI.md)
