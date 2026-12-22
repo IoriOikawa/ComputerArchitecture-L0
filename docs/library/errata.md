@@ -27,14 +27,16 @@ The text above the formula on [Chapter 2, page 18](../assets/materials/f25-ch02.
 
 ## LC-3 instruction encodings
 
-- **AND immediate.** The opcode, registers and immediate fields on [Chapter 3, page 33](../assets/materials/f25-ch03.pdf#page=33) spell `x5C3C`. The displayed `x5C2C` encodes a different immediate, `#12`. The intended `11100` is the signed five-bit value `#-4`.
+- **AND immediate.** The opcode, registers and immediate fields on [Chapter 3, page 33](../assets/materials/f25-ch03.pdf#page=33) spell `0101 1100 0011 1100` (`x5C3C`). The slide's combined binary word and hex word encode `#12`. Use the intended field `11100`, the signed five-bit value `#-4`. [Web decoding exercise](chapter-03.md#try-the-instruction-words-from-the-2025-slides)
 - **PC-relative operands.** The load and branch examples on [Chapter 3, pages 35–38](../assets/materials/f25-ch03.pdf#page=35) use the PC value after fetch. The 9-bit offset range is −256 through 255 words from that value. Use this range when reading the comparison with `JMP` on [Chapter 4, page 50](../assets/materials/f25-ch04.pdf#page=50).
+- **Base-register loads and stores.** The `STR` bit diagram on [Fall 2024 LC-3 instructions, page 23](../assets/materials/f24-lc3-instructions.pdf#page=23) shows the correct opcode `0111`. The bullet below it gives `0110`, which belongs to `LDR`. The six-bit offsets on pages 21 and 23 run from −32 through 31 and are added to the value in the base register. [LC-3 instruction reference](https://www.cs.colostate.edu/~cs270/.Fall18/resources/PattPatelAppA.pdf#page=4)
 - **Trap vector.** On [Chapter 3, page 39](../assets/materials/f25-ch03.pdf#page=39), `x0025` is the table entry for the halt service. It contains the address where the handler starts.
 
 ## LC-3 assembly notation
 
 - **Storage directives.** The descriptions of `.FILL` and `.BLKW` are interchanged on [Chapter 5+, page 10](../assets/materials/f25-ch05-assembly.pdf#page=10). Use `.FILL` to place one initialized word and `.BLKW` to reserve a block of words. [Chapter 6 directives, pp. 11–14](../assets/materials/f25-ch06.pdf#page=11) · [2024 assembly lecture](../assets/materials/f24-assembly.pdf)
 - **Load through a register.** [Chapter 5+, page 20](../assets/materials/f25-ch05-assembly.pdf#page=20) writes `LD R1 R3` for a read from the address in `R3`. Use the base-register form `LDR R1, R3, #0` for that operation.
+- **Symbol table addresses.** The small tables on [Chapter 6, pages 22–23](../assets/materials/f25-ch06.pdf#page=22) give `LOOP` as `x3008` and `DATA` as `x300B`. Use `LOOP = x3007` and `DATA = x300A`, as shown alongside the source lines and in the [machine-code listing, page 28](../assets/materials/f25-ch06.pdf#page=28). The [web exercise](chapter-06.md#pass-1-assign-addresses-to-labels) walks through these addresses.
 
 ## Branch prediction penalty
 

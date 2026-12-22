@@ -1,76 +1,157 @@
 # Chapter 2 · Measuring computers
 
-Pick a metric that answers the question you care about, compare equal work, and estimate how much a local improvement can help the whole job.
-
-**Before you begin** Use the CPU-time equation from [Chapter 1](chapter-01.md).
+In Chapter 1, you compared the CPU time of two processors running the same character counter. This time you'll run two versions of that counter on your own machine. You'll measure each scan, then work out how much a faster scan can save when the program also has to read a file. [Chapter 1 CPU time exercise](chapter-01.md#check-your-understanding)
 
 ## Measure one job or a stream of jobs
 
-| Metric | What to record |
-| --- | --- |
-| Elapsed time, or latency for one job | Seconds from the start to the completion of the job, including waits |
-| CPU time | Time spent running on the processor for the work you measure |
-| Throughput | Completed units of work divided by elapsed time during the measurement |
+Start the timer when you ask the program to count a file. Stop when you get the result. The time you waited is **elapsed time**. For a single request, that same time is also called **latency**. [Fall 2025 absolute time, p. 21](../assets/materials/f25-ch02.pdf#page=21)
 
-A worker that completes a file in two seconds handles 0.5 files per second when it processes one at a time. Four independent workers doing that same job can complete four files in two seconds if they do not compete for resources. Each file still takes two seconds. Higher throughput may help a batch while leaving each job's latency unchanged.
+| Measure | Question it answers for the counter | Unit |
+| --- | --- | --- |
+| Elapsed time | How long did I wait for the count? This includes time spent waiting for the file. | Seconds per result |
+| CPU time | How long did the processor spend running the program? Count the time the processor was doing work for it. | Seconds of processor time |
+| Throughput | How many files did the system finish in the time I watched? | Files per second |
 
-Instructions per second and floating-point operations per second describe rates of particular operations. A program executing 100 million instructions in one second has a rate of 100 MIPS (millions of instructions per second). Another program doing the same job in 0.75 seconds with 60 million instructions has a rate of 80 MIPS and finishes sooner. Use time per job when comparing those two implementations.
+Suppose one worker takes 2 seconds to finish a file and uses 0.5 seconds of CPU time. Now four workers start together, each with its own file. Assume all four can work at once and each still finishes in 2 seconds. What is the throughput with one worker and with four? How long does someone waiting for a single file wait in either case? [Fall 2025 throughput examples, p. 13](../assets/materials/f25-ch02.pdf#page=13)
 
-The lecture makes this concrete with video processing. A direct matrix calculation of a Fourier transform takes work proportional to `n²` for `n` samples. A fast Fourier transform (FFT) can do it with work proportional to `n log n`. If both approaches produce the required frames, compare frames per second. Millions of floating-point operations per second (MFLOPS) describe the arithmetic rate along the way. [Fall 2025 slides, pp. 12–16](../assets/materials/f25-ch02.pdf#page=12)
+??? note "Check the batch numbers"
+
+    One worker completes `1 / 2 = 0.5` files per second. Four complete `4 / 2 = 2` files per second. Each file still takes 2 seconds from start to result. The 0.5 seconds of CPU time describes processor use for the single-worker run.
+
+The lecture's video example compares two ways to process the same frames. The methods can do different amounts of arithmetic per frame. Frames per second tells you how much video gets done. For our batch of equal-size files, files per second serves the same purpose. [Fall 2025 video processing, pp. 14–15](../assets/materials/f25-ch02.pdf#page=14)
+
+Now compare two ways to do one count. You'll use both clocks to see how long it took and how much processor time it used.
 
 ## Design a fair benchmark
 
-A **benchmark** defines the task, the input and what you measure. A suite includes several benchmarks to give you a wider view of how a system performs.
+A **benchmark** specifies the job, the input and what you measure. The 2024 assembly example counts matches for one character in a file. Here we'll count the uppercase `A` in the same text two ways. Version A is the loop you traced in Chapter 0. Version B asks Python's `count` method to do the scan. [Fall 2024 character-count exercise, p. 16](../assets/materials/f24-assembly.pdf#page=16) · [Fall 2025 benchmark suites, p. 16](../assets/materials/f25-ch02.pdf#page=16)
 
-1. **Fix the input.** For a character count, use the same file and target letter. Confirm the reported counts agree.
-2. **Record the setup.** Include the machine, compiler options, number of workers and whether the timer includes reading the file.
-3. **Repeat the measurement.** For runs of 9, 10 and 15 milliseconds on one configuration, the median is 10 milliseconds. Keep the observed variation as well as the median.
-4. **Name the baseline.** If a second configuration has a median of 8 milliseconds, its speedup relative to the first is `10 / 8 = 1.25×` for that workload.
+1. **Fix the input and check the result.** Both versions scan `BANANA` repeated one million times. Each `BANANA` has three uppercase `A` characters, so both counts should be 3,000,000.
+2. **Time the same part.** Make the text before starting the timers. Measure one complete scan at a time on the same machine, using the same Python version. Record the machine and Python version with your results.
+3. **Repeat and alternate.** Try each version once before timing. Then make five timed runs of each version, alternating which one goes first.
 
-Scheduling, cache state and file I/O can all affect elapsed time. If two runs differ, vary one condition at a time to investigate. For a published example of how a suite controls inputs, build settings and reporting, see the [SPEC CPU 2017 run and reporting rules](https://www.spec.org/cpu2017/Docs/runrules.html).
+Save the code as `benchmark_count.py` and run it in your Python editor or with `python3 benchmark_count.py` in a terminal. If you prefer to work on paper, use the [practice measurements](#practice-with-a-set-of-measurements) below.
 
-### Read the baseline and the peak rate
+```python
+from statistics import median
+from time import perf_counter, process_time
 
-In the lecture's timing example, A takes 10 seconds and B takes 15. With B as the reference, A's normalized time is `10 / 15 ≈ 0.67`. A's speedup is the reciprocal, `15 / 10 = 1.5×`. State which ratio you are reporting. [Fall 2025 slides, pp. 21–24](../assets/materials/f25-ch02.pdf#page=21)
 
-The i860 example starts at a theoretical peak of 80 MFLOPS, based on 40 million cycles per second and up to two operations per cycle. One measured routine reached 15 MFLOPS, about 19% of peak. Another reached 3.2, or 4%. The measured rate belongs to the routine and test conditions. The peak is a ceiling under the stated assumptions. [Fall 2025 slide, p. 25](../assets/materials/f25-ch02.pdf#page=25)
+def count_with_loop(text):
+    count = 0
+    for letter in text:
+        if letter == "A":
+            count += 1
+    return count
+
+
+def count_with_builtin(text):
+    return text.count("A")
+
+
+text = "BANANA" * 1_000_000
+expected = 3_000_000
+versions = (("A", count_with_loop), ("B", count_with_builtin))
+samples = {"A": [], "B": []}
+
+for _, count_letters in versions:
+    if count_letters(text) != expected:
+        raise ValueError("Wrong count")
+
+for run in range(5):
+    order = versions if run % 2 == 0 else versions[::-1]
+    for name, count_letters in order:
+        start_elapsed = perf_counter()
+        start_cpu = process_time()
+        count = count_letters(text)
+        cpu_ms = (process_time() - start_cpu) * 1000
+        elapsed_ms = (perf_counter() - start_elapsed) * 1000
+
+        if count != expected:
+            raise ValueError(f"{name} returned {count}, expected {expected}")
+        samples[name].append((elapsed_ms, cpu_ms))
+        print(f"{name} run {run + 1}  elapsed {elapsed_ms:.2f} ms  "
+              f"CPU {cpu_ms:.2f} ms")
+
+for name, runs in samples.items():
+    elapsed_times, cpu_times = zip(*runs)
+    print(f"{name} median  elapsed {median(elapsed_times):.2f} ms  "
+          f"CPU {median(cpu_times):.2f} ms")
+```
+
+`perf_counter()` measures elapsed time between two readings. `process_time()` counts time the CPU spends running the program and handling its requests to the operating system. Time while the program is paused and waiting is outside that CPU total. Both timers report seconds. The code multiplies by 1,000 to show milliseconds (ms). [Python timing functions](https://docs.python.org/3/library/time.html#time.perf_counter)
+
+Compare the middle value, or **median**, for each version. With five readings, sort them and take the third. Keep the individual readings too. The operating system may pause your program to run other work, so elapsed times can vary even on the same input. [Fall 2025 sources of timing variation, p. 24](../assets/materials/f25-ch02.pdf#page=24) · [Python median](https://docs.python.org/3/library/statistics.html#statistics.median)
+
+The two clocks may give similar readings here because the scan starts with its input already in memory. If the task includes a file read, waiting for the data can add to the elapsed time.
+
+To estimate this scan's **throughput**, divide the 6 million input characters by the median elapsed time in seconds. Use the length of the input because the job scans every character. The result describes the scan you timed.
+
+These measurements start with the text already in memory and stop when the scan returns the count. If the question is how long a user waits for the count of a file, start both timers before opening the file. Use the same file-reading steps for both versions.
+
+## Compare times against a baseline
+
+### Practice with a set of measurements
+
+Use the five sample elapsed times below or substitute your own. Use version A as the **baseline**, the run you compare against. Find the median for each version. Divide B's median by A's to get B's **normalized time**. Reverse the ratio to get B's **speedup**. [Fall 2025 relative time, p. 22](../assets/materials/f25-ch02.pdf#page=22)
+
+| Version | Five elapsed times (ms) |
+| --- | --- |
+| A | 90, 87, 92, 89, 98 |
+| B | 9, 8, 9, 10, 9 |
+
+??? note "Check the medians and ratios"
+
+    A's median is 90 ms. B's is 9 ms. B takes `9 / 90 = 0.10` of A's time, giving a speedup of `90 / 9 = 10×` for this scan. With 6 million characters in 0.009 seconds, B scans about 667 million characters per second in this example.
+
+    On page 22, machine A takes 10 seconds and machine B takes 15. Using B as the baseline gives A a normalized time of `10 / 15 ≈ 0.67` and a speedup of `15 / 10 = 1.5×`.
+
+The i860 example shows why a measured rate belongs to a particular task. The chip's theoretical peak is 80 million floating-point operations per second (MFLOPS). The fastest routine in the slide's table reached 15 MFLOPS, about 19% of that peak. Report the time you saw on your input and include the setup. [Fall 2025 peak and measured rates, p. 25](../assets/materials/f25-ch02.pdf#page=25)
+
+??? note "Repeat the comparison with the 2024 bit-counting exercise"
+
+    The old exercise counts the `1` bits in a 16-bit value. For a Python version, keep its example `0001001101110000` as text. Repeat it one million times in place of `BANANA` and change both search targets to `"1"`. Each pattern has six `1`s, so set `expected` to `6_000_000`. Run the same comparison. Divide one million by each median elapsed time in seconds to report patterns scanned per second. [Fall 2024 homework 4, question 1](../assets/materials/f24-hw4.pdf#page=1)
 
 ## Estimate the whole-job speedup
 
-**Amdahl's law** starts from the original time. Let `f` be the fraction of that time spent in the part you improve and `s` be the speedup of that part. The calculation assumes the rest of the job takes the same time and the change adds no overhead.
+Now put the scan back inside a file job. Suppose the original run takes 100 ms of elapsed time. Reading the file takes 70 ms and scanning it takes 30 ms. These are practice numbers. Assume the steps run one after another and reading still takes 70 ms after the change.
+
+| Part of the job | Original time | After a 3× faster scan |
+| --- | --- | --- |
+| Read the file | 70 ms | 70 ms |
+| Scan for matches | 30 ms | Work out `30 / 3` |
+
+**Amdahl's law** tells you how much a faster part helps the whole job. Let `f` be the fraction of the original time spent in the part you speed up. Let `s` be that part's speedup. The other fraction, `1 − f`, keeps its original time. Use the definitions beneath the formula on page 18. [Fall 2025 Amdahl's law, p. 18](../assets/materials/f25-ch02.pdf#page=18) · [Notation correction](errata.md#amdahls-law-notation)
 
 ```text
-new time / old time = (1 − f) + f / s
-whole-job speedup   = 1 / ((1 − f) + f / s)
+New time / original time = (1 − f) + f / s
+Whole-job speedup = original time / new time
 ```
 
-Suppose scanning takes 80 ms of a 100 ms job and setup takes the other 20 ms. Making the scan eight times as fast cuts it to 10 ms, for a new total of 30 ms. The whole job speeds up by about 3.33×. Even if scanning cost nothing, the 20 ms setup would limit the speedup to 5×. Splitting work among processors can also add coordination and waiting, so treat an overhead-free calculation as an estimate.
+### Try the calculation { #check-your-understanding }
 
-Use the slide's parallelism example with `f = 0.90` and `s = 1024`. The whole-job speedup is `1 / (0.10 + 0.90 / 1024) ≈ 9.91×`, assuming the parallel portion really accelerates by 1,024×. Use the definitions under the formula on page 18. Here `f` measures the fraction of original **time** improved and `s` is that part's speedup factor. [Fall 2025 slides, pp. 17–19](../assets/materials/f25-ch02.pdf#page=17) · [Notation note](errata.md#amdahls-law-notation)
+1. **Speed up the scan.** Use the 70 ms read and 30 ms scan above. What are the new elapsed time and the whole-job speedup if the scan becomes three times as fast?
+2. **Use your scan result.** Use your measured elapsed-time speedup as `s`, or use 10 from the sample measurements. Apply it to the same 100 ms file job. What is the predicted whole-job speedup? What is the limit if the scan takes no time?
+3. **Try the slide's 1,024 case.** Give the part you can speed up 90 ms of an original 100 ms run. If it runs 1,024 times as fast, how much time does the whole job take? [Fall 2025 parallelism example, p. 19](../assets/materials/f25-ch02.pdf#page=19)
 
-## Check your understanding
+??? note "Check the whole-job calculations"
 
-1. A program spends 70 ms reading a file and 30 ms processing it. If processing becomes three times as fast, what are the new time and speedup?
-2. A batch finishes twice as many jobs per second after you add workers. What should you measure to find out whether one request now finishes sooner?
-3. In the lecture's 90% parallel example, what is the speedup if that portion runs ten times as fast?
+    1. Here `f = 0.30` and `s = 3`. Reading still takes 70 ms. The scan takes `30 / 3 = 10 ms`. The new time is 80 ms and the speedup is `100 / 80 = 1.25×`.
+    2. With `s = 10`, the new time is `70 + 30 / 10 = 73 ms`. The speedup is about 1.37×. An instant scan would still leave the 70 ms read, so the limit is `100 / 70 ≈ 1.43×`.
+    3. The new time is `10 + 90 / 1024 ≈ 10.09 ms`, a speedup of about 9.91×. This assumes the faster part really achieves that speed and adds no time for coordinating the workers.
 
-??? note "Answers"
+To predict the speedup for a real file job, measure how long it spends reading and scanning before the change. Then time the whole job after the change and compare that result with your prediction.
 
-    1. The new time is `70 + 30 / 3 = 80 ms`. The original 100 ms divided by 80 ms gives a speedup of 1.25×.
-    2. Measure elapsed time per request. The throughput figure alone gives no time for an individual request.
-    3. The job takes `0.10 + 0.90 / 10 = 0.19` of its original time. The speedup is about 5.26×.
+## Where does a character live? { #bridge-to-lc-3 }
+
+The lecture opens by asking where the letter `a` is stored. The 2024 character-code slide gives a bit pattern for uppercase `A`. In an ASCII file, the program reads that pattern and can compare it with the pattern for its target. The lecture's PDP-8 reference card shows that bit patterns also give the processor instructions. You'll read both kinds of patterns in Foundations. [Fall 2025 opening question, p. 4](../assets/materials/f25-ch02.pdf#page=4) · [Fall 2024 character codes, p. 4](../assets/materials/f24-representation-3.pdf#page=4) · [PDP-8 reference card, p. 36](../assets/materials/f25-ch02.pdf#page=36)
 
 ## Reading order
 
-- [Measuring computers](../assets/materials/f25-ch02.pdf) (36 pages · PDF · 18.5 MiB). [Download PDF](../assets/materials/f25-ch02.pdf){: download="" }. Pages 8–27 cover performance measurement; 29–36 introduce binary data and historical machine examples.
-- [Hennessy and Patterson](sources.md#hennessy-and-patterson), Chapter 1, expands on performance measurements and quantitative design.
+- **Main lecture.** Use pages 10–16 for CPU time and rates, pages 18–19 for Amdahl's law, and pages 21–25 for comparing times. [Fall 2025 Chapter 2 slides](../assets/materials/f25-ch02.pdf) · [Download the Chapter 2 PDF](../assets/materials/f25-ch02.pdf){: download="" } (18.5 MiB)
+- **Benchmark rules.** The lecture presents SPEC JVM2008 as an example of a benchmark suite, a collection of tests. Look at the CPU 2017 rules for an example of how a suite specifies builds, runs and result reporting. [Fall 2025 benchmark suite slide, p. 16](../assets/materials/f25-ch02.pdf#page=16) · [SPEC CPU 2017 run and reporting rules](https://www.spec.org/cpu2017/Docs/runrules.html)
+- **Textbook.** Chapter 1 of [Hennessy and Patterson](sources.md#hennessy-and-patterson) goes further into measuring and comparing performance.
 
-## Bridge to LC-3
+The slides retain their original course dates and classroom instructions. [Source notes](sources.md) · [Known corrections](errata.md)
 
-The lecture asks where a letter such as `a` is stored. A character code such as ASCII gives it a bit pattern. The storage technology determines how the machine holds that pattern. The PDP-8 reference card at the end makes a similar point about instructions. The control hardware interprets an instruction's bit fields to select what to do. [Fall 2025 opening question, p. 4](../assets/materials/f25-ch02.pdf#page=4) · [Fall 2025 slides, pp. 29–36](../assets/materials/f25-ch02.pdf#page=29)
-
-In the [foundations bridge](foundations.md), use the earlier lectures and exercises to decide what those bits represent and how circuits store them.
-
-Original files retain historical dates and course instructions. Use them as archived learning materials; see [source notes](sources.md) and [known corrections](errata.md).
-
-**Continue:** [Foundations: data representation and digital logic](foundations.md)
+**Continue with [Foundations · Bits, logic and machine state](foundations.md).**

@@ -1,112 +1,160 @@
 # Chapter 3 · LC-3 components and ISA
 
-Learn to predict what one LC-3 instruction reads, what it changes, and where execution goes next. Use the 2024 stored-program model and the Fall 2025 instruction examples together.
+In Foundations, you put the letter `A` in memory as the word `x0041`. Here you'll follow the instructions that read it into `R1`, copy it and store it at a new address. Then you'll predict where the processor goes next. You can work through the whole example on paper. [Foundations memory example](foundations.md#how-the-two-collections-fit)
 
-**Before you begin** Review hexadecimal and sign extension in [the foundations bridge](foundations.md).
+## Set up the letter in memory { #identify-the-machine-state }
 
-## Identify the machine state
+Memory holds instructions and data in 16-bit words. For this trace, the program begins at address `x3000`. The word at `x4000` holds `A`. We'll use `R3` to hold that address and `R1` to hold the letter after we read it. In this chapter, `M[x4000]` means the word stored at address `x4000`. [Fall 2024 stored-program model, pp. 4–7](../assets/materials/f24-von-neumann.pdf#page=4)
 
-In a stored-program machine, memory holds both instructions and data. The **program counter (PC)** gives the address of the instruction to fetch next. The **instruction register (IR)** holds the fetched word while the control unit decodes it. The arithmetic logic unit (ALU) computes results, and the datapath moves values among these parts.
-
-| LC-3 component | What you track |
+| Place to look | Before the first instruction |
 | --- | --- |
-| Memory | Up to 65,536 addressable locations. Each address selects one 16-bit word. The machine reserves some addresses for system and device functions. |
-| General-purpose registers | Eight 16-bit places for values and addresses, named `R0` to `R7`. |
-| PC | The address to fetch. Fetch advances it by one word before a PC-relative instruction uses it. |
-| Condition codes | One of `N` (negative), `Z` (zero), or `P` (positive), set by instructions such as `ADD`, `AND`, `NOT`, and the data loads `LD`, `LDI` and `LDR`. |
+| Program counter (`PC`) | `x3000`, the address of the next instruction to fetch |
+| `R3` | `x4000`, the address of the input letter |
+| `R1` and `R2` | `x0000` in each |
+| `M[x3000]` | `x62C0`, the first instruction word |
+| `M[x4000]` | `x0041`, the input letter |
+| `M[x4001]` | `x0000`, a place for the copy |
 
-### Follow the datapath during a fetch
+LC-3 has eight working registers, `R0` through `R7`. Each holds 16 bits. The **arithmetic logic unit (ALU)** does operations such as addition and AND. The **datapath** connects the parts that move and compute values. [Fall 2025 datapath and registers, pp. 10–14](../assets/materials/f25-ch03.pdf#page=10)
 
-On the lecture's datapath diagram, find the PC, the memory address register (MAR), the memory data register (MDR), and the IR. The MAR tells memory which location to read. The MDR holds the word read from that location. The same connections also support writes. [Fall 2025 datapath, p. 10](../assets/materials/f25-ch03.pdf#page=10) · [2024 collection, von Neumann model, pp. 6–11](../assets/materials/f24-von-neumann.pdf#page=6)
+## Fetch the instruction { #follow-the-datapath-during-a-fetch }
 
-| During a fetch | Where the value goes |
-| --- | --- |
-| Select the instruction address | Copy the address in the PC to the MAR. Advance the PC so it points to the following word. |
-| Read that address | Memory supplies the instruction word to the MDR. |
-| Make the word available to decode | Copy it to the IR. The control unit can now examine its opcode and other fields. |
+To **fetch** an instruction, the control unit uses the address in the PC. Follow the address and the word it selects. [Fall 2024 fetch walkthrough, p. 15](../assets/materials/f24-von-neumann.pdf#page=15)
 
-The lecture traces six parts of the cycle, from fetching and decoding the instruction to calculating addresses, getting operands, executing and saving the result. A register-to-register `ADD` gets its operands from registers. A load calculates an address and reads data from memory. [Fall 2025 instruction cycle, p. 16](../assets/materials/f25-ch03.pdf#page=16) · [2024 collection, fetch through result, pp. 14–21](../assets/materials/f24-von-neumann.pdf#page=14)
+1. **Select the address.** Copy `x3000` from the PC to the memory address register (`MAR`). Advance the PC by one word to `x3001`.
+2. **Read the word.** Memory uses the address in the MAR and sends `x62C0` to the memory data register (`MDR`).
+3. **Save the instruction for decoding.** Copy `x62C0` from the MDR to the instruction register (`IR`).
 
-## Find the instruction's operands
+Find `PC`, `MAR`, `MDR` and `IR` on the datapath diagram. In the trace, the address goes from the PC to the MAR, and the instruction word goes from memory through the MDR to the IR. [Fall 2025 datapath, p. 10](../assets/materials/f25-ch03.pdf#page=10)
 
-An **opcode** selects the operation. The other fields specify registers, small constants or offsets. An **effective address** is the memory address an instruction calculates from its operands. The table uses `M[a]` for the word at address `a` and `PC′` for the PC after fetch.
+At this point, the PC points to `x3001` and the IR holds `x62C0`. `R1` still holds `x0000`. The processor has the instruction it needs to read the letter.
 
-| Form | Where the value comes from |
-| --- | --- |
-| `ADD R1, R1, #-1` | The source register `R1` and the sign-extended 5-bit immediate −1. |
-| `LD R1, label` | `M[PC′ + signed offset9]`. |
-| `LDR R1, R3, #0` | `M[R3 + signed offset6]`. |
-| `LDI R1, label` | `M[M[PC′ + signed offset9]]`. The nearby word holds another address. |
-| `LEA R1, label` | The calculated address `PC′ + signed offset9` itself. |
+## Decode and execute the load { #find-the-instructions-operands }
 
-The signed immediate range in `ADD` is −16 through 15. For a larger constant, store it in memory and load it. The 9-bit PC-relative offset covers −256 through 255 words from `PC′`. The 6-bit base offset covers −32 through 31 words from the base register.
+To **decode** an instruction, the control unit reads its fields. Start with `x62C0` as `0110 0010 1100 0000`. Regroup the same bits into the four fields of a base-register load (`LDR`). [Fall 2024 decoding, p. 17](../assets/materials/f24-von-neumann.pdf#page=17) · [Fall 2024 LDR diagram, pp. 21–22](../assets/materials/f24-lc3-instructions.pdf#page=21)
 
-Stores read a source register and write memory. `ST`, `STR` and `STI` use the same three address calculations as `LD`, `LDR` and `LDI`. A branch tests the condition codes already in the machine. `BRz` takes its target if `Z` is set. `JMP` takes its target from a register.
-
-The instruction chart groups operations like `ADD` and `AND` together, puts loads and stores under data movement, and puts branches and service calls under control. A service call such as `TRAP x25` uses `x25` to select an entry in a table of service addresses. The handler itself starts at the address stored in the entry. `xF025` is the instruction word that requests the halt service. [Fall 2025 instruction chart, pp. 15–18](../assets/materials/f25-ch03.pdf#page=15) · [TRAP example, p. 39](../assets/materials/f25-ch03.pdf#page=39)
-
-The Fall 2025 slides compare reduced instruction set computers (RISC) with complex instruction set computers (CISC). An instruction set can expose regular instructions that each do a little work, or instructions that combine more work. That choice can affect how many instructions a program uses and how a processor implements them. Measure the entire workload to decide which design finishes it sooner. [Fall 2025 slides, pp. 44–47](../assets/materials/f25-ch03.pdf#page=44)
-
-## Decode and trace three instructions
-
-Suppose the PC starts at `x3000` and `M[x3005] = x0001`. Two possible stops sit at `x3003` and `x3004`.
-
-| Address | Word | What changes |
+| Field | Bits | What they tell the processor |
 | --- | --- | --- |
-| `x3000` | `x2204` | `LD R1, #4` loads `M[x3001 + 4]`. Now `R1 = x0001`, `P` is set, and the PC is `x3001`. |
-| `x3001` | `x127F` | `ADD R1, R1, #-1` produces `x0000` and sets `Z`. The PC is `x3002`. |
-| `x3002` | `x0401` | `BRz #1` sees `Z` and sets the PC to `x3003 + 1 = x3004`. |
+| Operation code (opcode) | `0110` | Load using an address from a register plus an offset. |
+| Destination register | `001` | Write the word into `R1`. |
+| Base register | `011` | Start at the address in `R3`. |
+| Offset | `000000` | Add zero to the address in `R3`. |
 
-Decode `x127F` as `0001 001 001 1 11111`. The fields select `ADD`, destination `R1`, source `R1`, immediate mode, and the five-bit two's-complement value −1. At the branch, use the already advanced PC to compute the target. This is the same rule you used for the load.
+```asm
+LDR R1, R3, #0
+```
 
-### Read the lecture's own instruction words
+In the assembly line, `#0` is the number zero. The processor adds it to the address in `R3`, giving `x4000`. It puts that address in the MAR and reads `x0041` into the MDR, then writes the word into `R1`. The IR still holds `x62C0`. The PC is ready for the next fetch at `x3001`. [Fall 2024 memory reads and writes, p. 7](../assets/materials/f24-von-neumann.pdf#page=7)
 
-Use the same field and address rules to read these examples from the slides.
+The slides describe six parts of the **instruction cycle**. Fetch and decode come first. Then the processor finds an address and reads the inputs when the instruction needs them. It carries out the operation and writes the result to its destination. For an `ADD` with two register inputs, it reads the values directly from those registers. [Fall 2025 instruction cycle, p. 16](../assets/materials/f25-ch03.pdf#page=16) · [Fall 2024 address through write-back, pp. 18–21](../assets/materials/f24-von-neumann.pdf#page=18)
 
-| From the slides | Decode or trace it |
-| --- | --- |
-| [ADD, pp. 28–29](../assets/materials/f25-ch03.pdf#page=28) | `x14C4` is `0001 010 011 000 100`. Bit 5 is 0, so the last three bits select register `R4`. The operation is `ADD R2, R3, R4`. |
-| [AND, p. 33](../assets/materials/f25-ch03.pdf#page=33) | The fields `0101 110 000 1 11100` encode `AND R6, R0, #-4` as `x5C3C`. The immediate `11100` sign-extends to `xFFFC`, so the mask clears the low two bits. |
-| [LD, p. 35](../assets/materials/f25-ch03.pdf#page=35) | `x2203` loads `R1` from three words beyond the PC after fetch. With `PC′ = x3017`, it reads `M[x301A]`. |
-| [BR, p. 38](../assets/materials/f25-ch03.pdf#page=38) | `x0BFE` branches on `N` or `P`. Its signed offset is −2, so the same `PC′ = x3017` gives target `x3015` if the branch is taken. |
+Change `#0` to `#1` in the load. With the original setup, which address would it read, and what word would go into `R1`?
 
-See the [instruction encoding notes](errata.md#lc-3-instruction-encodings) for the AND example's printed hexadecimal and the difference between a trap vector and its handler address.
+??? note "Check the offset and the word"
 
-## Check your understanding
+    The address is `x4001` because `R3` holds `x4000` and the offset is one word. `R1` would get `x0000` from that address.
 
-1. Rerun the trace with `M[x3005] = x0002`. Where does the PC go after the branch?
-2. Suppose the assembler puts a label at `x3010` and `M[x3010] = x4010`. What does `LEA` give you for that label? What does `LD` give you?
-3. If `R0 = x00B7`, what does the lecture's corrected `AND R6, R0, #-4` put in `R6`?
+## Trace a copy, a store and a branch { #decode-and-trace-three-instructions }
 
-??? note "Answers"
+The next instruction uses `ADD` to copy the letter. This adapts the 2024 homework's one-instruction copy. Adding `#0` takes the value from `R1` and writes the same value into `R2`. Then `STR` copies it from `R2` to memory at `R3 + 1`, which is `x4001`. Its opcode is `0111`, as shown in the diagram. [Fall 2024 homework 3, question 3(a)](../assets/materials/f24-hw3.pdf#page=2) · [Fall 2024 STR diagram, pp. 23–24](../assets/materials/f24-lc3-instructions.pdf#page=23) · [Slide correction](errata.md#lc-3-instruction-encodings)
 
-    1. The addition leaves 1 in `R1` and sets `P`. The branch falls through to `x3003`.
-    2. `LEA` produces `x3010`. `LD` reads the word at `x3010` and produces `x4010`.
-    3. It produces `x00B4`. The mask `xFFFC` keeps the upper fourteen bits and clears the two lowest.
+Loads and `ADD` also set a **condition code** based on their result. Record `N` for a negative value, `Z` for zero, or `P` for a positive value. `STR` leaves the code as it was. `BRz` uses the current code to decide where to go. Use the PC **after fetch** as the starting address for the branch offset. [Fall 2025 instruction groups, p. 17](../assets/materials/f25-ch03.pdf#page=17) · [Fall 2024 branch diagram, p. 28](../assets/materials/f24-lc3-instructions.pdf#page=28)
+
+| PC before fetch | Instruction word | Assembly |
+| --- | --- | --- |
+| `x3000` | `x62C0` | `LDR R1, R3, #0` |
+| `x3001` | `x1460` | `ADD R2, R1, #0` |
+| `x3002` | `x74C1` | `STR R2, R3, #1` |
+| `x3003` | `x0401` | `BRz #1` |
+
+Start with the completed load row. After each instruction, record the next PC, the code and any change to a working register or memory word. Carry values forward until another instruction writes them. Stop as soon as the branch finishes. [Fall 2025 branch examples, pp. 36–38](../assets/materials/f25-ch03.pdf#page=36)
+
+| Step | PC after | Change to data | Code |
+| --- | --- | --- | --- |
+| Load | `x3001` | `R1 = x0041` | `P` |
+| Copy | ? | ? | ? |
+| Store | ? | ? | ? |
+| Branch | ? | ? | ? |
+
+??? note "Check the trace for A"
+
+    After the copy, the PC is `x3002`, `R2 = x0041`, and the code is `P`. After the store, the PC is `x3003` and `M[x4001] = x0041`. `R1` and `R3` still hold their values. `STR` leaves `P` set.
+
+    Fetching the branch advances the PC to `x3004`. The branch sees `P`, so the next instruction will be fetched from `x3004`. `R1`, `R2`, `R3`, the memory words and `P` keep their values.
+
+### Change the input and take the branch { #check-your-understanding }
+
+Reset the setup with `M[x4000] = x0000` and `M[x4001] = x0042`. Use the same four instructions. What does the store change this time? When the branch runs, which address does it select?
+
+??? note "Check the trace for zero"
+
+    The load gives `R1 = x0000` and the copy gives `R2 = x0000`. Both set `Z`. The store replaces the old word `x0042` at `x4001` with `x0000`. The condition code stays `Z`.
+
+    After the branch fetch, the PC is `x3004`. Because `Z` is set, the branch adds the offset to that PC, giving `x3004 + 1 = x3005`.
+
+## Use the same rules on the original exercises
+
+Question 2 of the 2024 homework gives a small memory table. Use the instructions in the question to decide what each word means. For part (b), read the word at `0100` as text. For part (d), read the word at `0101` as an address, then follow it to the word stored there. After tracing `ADD` in this lesson, try decoding the word at `0000` in part (c). [Fall 2024 homework 3, question 2](../assets/materials/f24-hw3.pdf#page=1)
+
+??? note "Check the words in the homework table"
+
+    At address `0100`, `x0065` holds the ASCII code for lowercase `e`. At address `0101`, `x0006` points to location `0110`, which holds `xFED3`.
+
+    The word `x1E43` at `0000` splits into `0001 111 001 0 00 011`. `0001` selects `ADD`. `111` selects destination `R7`, and `001` selects source `R1`. The next `0` means the last three bits name a register. `011` selects `R3`, giving `ADD R7, R1, R3`.
+
+??? note "Compare more ways to find an operand"
+
+    An **operand** is an input or destination named by an instruction. For memory operations, call the actual address used the **effective address**. The table uses `PC′` for the PC after fetch. The instruction `ADD R1, R1, #-1` takes its second operand from the instruction itself. A number included this way is called an immediate value.
+
+    | Instruction | What it puts in `R1` |
+    | --- | --- |
+    | `LD R1, label` | The word at the nearby address named by `label`, which is `PC′ + offset`. |
+    | `LDR R1, R3, #0` | The word at the address in `R3`. |
+    | `LDI R1, label` | The word at the address stored at `label`. Read the pointer first, then read the word it points to. |
+    | `LEA R1, label` | The address named by `label` itself. |
+
+    `ADD` can carry a signed five-bit immediate from −16 through 15. PC-relative loads and branches use a signed nine-bit offset from −256 through 255. `LDR` and `STR` use a signed six-bit offset from −32 through 31. [Fall 2025 ADD fields, pp. 25–29](../assets/materials/f25-ch03.pdf#page=25) · [Fall 2024 LD through LEA, pp. 12–25](../assets/materials/f24-lc3-instructions.pdf#page=12) · [LC-3 instruction reference, p. 4](https://www.cs.colostate.edu/~cs270/.Fall18/resources/PattPatelAppA.pdf#page=4)
+
+    Suppose `label` names address `x3010`, which holds `x4010`. Try `LEA` and `LD` with that label. `LEA` puts `x3010` in `R1`. `LD` reads that location and puts `x4010` in `R1`.
+
+### Try the instruction words from the 2025 slides
+
+For each encoding below, name the operation and the register or address it uses. For the load and branch, use `x3017` as the PC after fetch. [Fall 2025 instruction examples, pp. 28–38](../assets/materials/f25-ch03.pdf#page=28)
+
+1. `x14C4`
+2. `0101 110 000 1 11100`
+3. `x2203`
+4. `x0BFE`
+
+??? note "Check the four slide examples"
+
+    - **Register addition.** In `x14C4`, the fields are `0001 010 011 0 00 100`. Bit 5 is `0`, so the last three bits select `R4`. This gives `ADD R2, R3, R4`. [Fall 2025 ADD, pp. 28–29](../assets/materials/f25-ch03.pdf#page=28)
+    - **An immediate mask.** In `0101 110 000 1 11100`, the last five bits encode `−4`. The whole word is `x5C3C`, or `AND R6, R0, #-4`. It uses the mask `xFFFC` to clear the low two bits, so `R0 = x00B7` gives `R6 = x00B4`. [Fall 2025 AND, p. 33](../assets/materials/f25-ch03.pdf#page=33) · [Encoding correction](errata.md#lc-3-instruction-encodings)
+    - **A nearby load.** For `x2203`, use the PC after fetch, `x3017`. Add 3 to get `x301A`, then copy the word there into `R1`. [Fall 2025 LD, p. 35](../assets/materials/f25-ch03.pdf#page=35)
+    - **A backward branch.** `x0BFE` tests `N` or `P`. With either set and the PC after fetch at `x3017`, apply the signed offset `−2` to reach `x3015`. [Fall 2025 BR, p. 38](../assets/materials/f25-ch03.pdf#page=38)
+
+??? note "Follow a saved address in another 2024 exercise"
+
+    In homework 4, question 2, the label `THIS5` is at `xA404`, and the word there is `xA400`. The instruction `LDI R2, THIS5` is at `xA402`. Write down the PC after fetch. Then list the two addresses read for data and the word that goes into `R2`. [Fall 2024 homework 4, question 2](../assets/materials/f24-hw4.pdf#page=1)
+
+    After fetch, the PC is `xA403`. The encoded offset is 1, so the first data read is at `xA404`. It gives `xA400`, the address for the second read. The instruction at `xA400` is `LEA R0, THIS1`, with `THIS1` also at `xA400`. Its word is `xE1FF`. The second read copies those bits into `R2`. To work out that word, the `LEA` uses an offset of `−1` from its own PC after fetch, `xA401`.
 
 ## Reading order
 
-- [The von Neumann model and instruction cycle](../assets/materials/f24-von-neumann.pdf#page=4) (24 pages · PDF · 694 KiB). [Download PDF](../assets/materials/f24-von-neumann.pdf){: download="" }. Read pages 4–20 for the machine components and instruction cycle.
-- [LC-3 components and ISA](../assets/materials/f25-ch03.pdf) (50 pages · PDF · 9.1 MiB). [Download PDF](../assets/materials/f25-ch03.pdf){: download="" }. Main lecture. Pages 7–20 introduce LC-3; 23–40 develop instruction examples. Pages 43–50 are architecture comparisons.
-- [LC-3 instruction and addressing examples](../assets/materials/f24-lc3-instructions.pdf) (30 pages · PDF · 666 KiB). [Download PDF](../assets/materials/f24-lc3-instructions.pdf){: download="" }. Use as a second explanation of load/store addressing, NOT, branches and jumps; revisit specific instructions as needed.
-- [Patt and Patel](sources.md#patt-and-patel), Chapters 4–5 and Appendix A, connects the instruction cycle to the LC-3 instruction formats. Use Appendix A as you fill out the Survival Kit.
-
-## Learning connection
-
-The same 16-bit memory contents can be interpreted as data, an address or an instruction. Connect each operation to the registers or memory locations it reads and writes. Carry that habit into the programming examples.
+- **Follow a word through the machine.** Read pages 6–11 for the parts and 14–21 for the instruction cycle. [Fall 2024 von Neumann model](../assets/materials/f24-von-neumann.pdf#page=6) · [Download PDF](../assets/materials/f24-von-neumann.pdf){: download="" }
+- **Follow a load and a store.** Use pages 21–24 for `LDR` and `STR`, then page 28 for branches. [Fall 2024 LC-3 instructions](../assets/materials/f24-lc3-instructions.pdf#page=21) · [Download PDF](../assets/materials/f24-lc3-instructions.pdf){: download="" }
+- **Revisit the main lecture.** Pages 7–20 introduce the machine and pages 23–40 show the encodings. Page 39 shows `TRAP x25`, which looks up the halt routine's address at `x0025`. Pages 44–47 compare instruction-set designs and connect back to Chapter 2's question of how long a program takes. [Fall 2025 Chapter 3 slides](../assets/materials/f25-ch03.pdf) · [Download PDF](../assets/materials/f25-ch03.pdf){: download="" } · [Halt reading note](errata.md#lc-3-instruction-encodings)
+- **Textbook.** Read Chapters 4–5 and Appendix A of [Patt and Patel](sources.md#patt-and-patel). The appendix gives the fields and effects of each instruction. [Appendix A, LC-3 instruction reference](https://www.cs.colostate.edu/~cs270/.Fall18/resources/PattPatelAppA.pdf)
 
 ## Practice and projects
 
-- [HW3: von Neumann model and LC-3](../assets/materials/f24-hw3.pdf) (2 pages · PDF · 85 KiB). [Download PDF](../assets/materials/f24-hw3.pdf){: download="" }. Instruction fields, memory interpretation and LC-3 concepts.
-- [Assignment 0: LC-3 Survival Kit](../assets/materials/f25-a0.pdf) (2 pages · PDF · 5 KiB). [Download PDF](../assets/materials/f25-a0.pdf){: download="" }. Build the Survival Kit as a reference while progressing through Chapters 3–6.
+- **Finish the 2024 homework.** Try encoding the register copy from question 3(a) and the condition-code exercise from question 3(d). [Fall 2024 homework 3](../assets/materials/f24-hw3.pdf#page=2) · [Download PDF](../assets/materials/f24-hw3.pdf){: download="" }
+- **Start the Survival Kit.** Keep one card for `LDR` with its opcode, its operands and an example. Save your PC trace to use as the first entry in a state tracker. [Fall 2025 Assignment 0](../assets/materials/f25-a0.pdf#page=1) · [Download PDF](../assets/materials/f25-a0.pdf){: download="" }
 
-??? note "Original solutions and examples"
+??? note "Original homework solutions"
 
-    Try the exercises first. These are archived teaching files; their code and answers have not all been revalidated.
+    [Fall 2024 homework 3 solution](../assets/materials/f24-hw3-solution.pdf) · [Download PDF](../assets/materials/f24-hw3-solution.pdf){: download="" }
 
-    - [HW3: original solution](../assets/materials/f24-hw3-solution.pdf) (2 pages · PDF · 104 KiB). [Download PDF](../assets/materials/f24-hw3-solution.pdf){: download="" }.
+In Chapter 4, you'll use a trace like this to build a loop for multiplication and check it one instruction at a time.
 
-
-Original files retain historical dates and course instructions. Use them as archived learning materials; see [source notes](sources.md) and [known corrections](errata.md).
-
-**Continue:** [Chapter 4: programming in LC-3](chapter-04.md)
+**Continue with [Chapter 4 · Programming in LC-3](chapter-04.md).**

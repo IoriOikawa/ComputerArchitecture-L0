@@ -17,10 +17,10 @@ Follow the page-number links in the lessons to compare a worked example with its
 | [Chapter 3](chapter-03.md) | LC-3 components and instruction set | Decode a machine word and trace a load, an addition and a branch. |
 | [Chapter 4](chapter-04.md) | Programming in LC-3 | Assemble and step through a multiplication program. |
 | [Chapter 5 and 5+](chapter-05.md) | Control flow, hazards and assembly | Count characters in LC-3 and explain where a pipeline may stall. |
-| [Chapter 6](chapter-06.md) | Assembly, calls and data structures | Save a return address across a nested call and compare stacks, queues and lists. |
-| [Chapter 7](chapter-07.md) | High-level languages and C builds | Build a C character counter and run it with redirected input. |
-| [Chapter 8](chapter-08.md) | C indirection, pointers and arrays | Walk a string and explain whether a pointer still refers to a live object. |
-| [C extensions](c-extensions.md) | Files, structures, linked lists and recursion | Read a named file, release a list and trace a recursive call. |
+| [Chapter 6](chapter-06.md) | Assembly, calls and data structures | Calculate a branch offset and save a return address across a nested call. |
+| [Chapter 7](chapter-07.md) | High-level languages and C builds | Write a C counting function and inspect the files from each build stage. |
+| [Chapter 8](chapter-08.md) | C indirection, pointers and arrays | Walk a string with a pointer and swap two values through their addresses. |
+| [C extensions](c-extensions.md) | Files, structures, linked lists and recursion | Count letters from a file, follow and free a list, and trace recursive returns. |
 
 ## Choose a way through
 

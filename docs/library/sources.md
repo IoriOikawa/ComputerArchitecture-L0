@@ -27,7 +27,7 @@ Yale N. Patt and Sanjay J. Patel, *Introduction to Computing Systems: From Bits 
 
 ### Nisan and Schocken
 
-Noam Nisan and Shimon Schocken, *The Elements of Computing Systems*. Use Projects 1 and 3 to build gates and memory after [Foundations](foundations.md). After [Chapter 6](chapter-06.md), try Project 6 for an assembler or Project 7 for a stack-based virtual machine. The projects use the book's Hack architecture and its own instruction formats. [MIT Press second edition](https://mitpress.mit.edu/9780262539807/the-elements-of-computing-systems/) · [Nand to Tetris projects](https://www.nand2tetris.org/course)
+Noam Nisan and Shimon Schocken, *The Elements of Computing Systems*. Use Projects 1 and 3 to build gates and memory after [Foundations](foundations.md). After [Chapter 6](chapter-06.md), try Project 6 for an assembler or Project 7 for a stack-based virtual machine. The projects use the book's Hack architecture and its own instruction formats. [MIT Press second edition](https://www.penguinrandomhouse.com/books/653507/the-elements-of-computing-systems-second-edition-by-noam-nisan-and-shimon-schocken/) · [Nand to Tetris projects](https://www.nand2tetris.org/course)
 
 ### Hennessy and Patterson
 
