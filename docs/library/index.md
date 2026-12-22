@@ -34,16 +34,16 @@ Use the [assignment index](assignments.md) after the relevant lesson. The readin
 | [Chapter 7 · Building C](chapter-07.md) | Write the counter as a C function and inspect each build stage. |
 | [Chapter 8 · C and pointers](chapter-08.md) | Walk a string with a pointer and change a value through its address. |
 | [C Extensions · Files, lists and recursion](c-extensions.md) | Read a file, follow and free a list, and trace a recursive call. |
-| [Chapter 9 · Why caches help](cache.md) | Step through hits, misses and two blocks competing for the same line. |
-| [Chapter 10 · Arm, RISC-V and GPUs](isa-parallelism.md) | Trace the same loop on two ISAs and see how GPU threads share work. |
-| [From L0 to L1](level-1.md) | Compare issue policies and see where to continue with Princeton's architecture courses. |
+| [Chapter 9 · Why caches help](cache.md) | Predict hits and misses, compare two cache layouts and calculate average access time. |
+| [Chapter 10 · Arm, RISC-V and GPUs](isa-parallelism.md) | Trace the registers and branches of the same loop on two ISAs, then predict which GPU lanes work together. |
+| [From L0 to L1](level-1.md) | Schedule a load, add and multiply, then check which instructions wait and when they commit. |
 
 ## Practice in the browser { #choose-a-way-through }
 
 - **Performance.** [Change the fraction that gets faster](chapter-02.md#try-amdahls-law-in-the-browser).
 - **Bits and instructions.** [Compare two letters as bits](foundations.md#try-the-bit-comparison), [control a register write](foundations.md#try-a-register-write), or [step through an LC-3 instruction trace](chapter-03.md#try-the-instruction-trace).
 - **Assembly.** [Follow the counting loop](chapter-05.md#try-the-loop-in-the-browser), [find a pipeline stall](chapter-05.md#try-a-load-to-branch-stall), or [trace two nested calls](chapter-06.md#see-how-saving-r7-changes-the-return).
-- **Memory.** [Follow a C pointer](chapter-08.md#step-through-the-string-in-your-browser) or [fill the cache one read at a time](cache.md#step-through-the-cache).
+- **Memory.** [Follow a C pointer](chapter-08.md#step-through-the-string-in-your-browser) or [compare two caches one read at a time](cache.md#step-through-the-cache).
 - **Other architectures.** [Trace AArch64 and RV64I](isa-parallelism.md#trace-the-same-loop) or [compare which GPU lanes are active](isa-parallelism.md#see-what-happens-when-lanes-take-different-paths).
 - **L1.** [Compare instruction issue policies](level-1.md#compare-issue-policies) or [check a scoreboard decision](level-1.md#decide-whether-the-instruction-can-proceed).
 

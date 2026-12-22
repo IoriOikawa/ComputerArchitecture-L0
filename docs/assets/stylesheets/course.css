@@ -271,6 +271,17 @@
   line-height: 1.45;
 }
 
+.course-cache__layouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .65rem;
+}
+
+.md-typeset .course-cache__counts {
+  margin: .25rem 0 0;
+  font-size: .85em;
+}
+
 .course-lab__bar {
   height: .35rem;
   overflow: hidden;
