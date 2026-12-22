@@ -1,68 +1,101 @@
 # Chapter 1 · History, design tradeoffs and performance
 
-Follow the changes that made computers smaller and more practical, then compare two processors on the same workload.
-
-**Before you begin** Read [Chapter 0](chapter-00.md) for the distinction between an instruction set and its implementation.
+Two computers run the same program on the same file. Both count the same number of uppercase `A` characters. Why might one finish sooner? You'll use the loop from Chapter 0 to compare two designs and calculate how much time a change can save. You can do the exercises on paper. [Chapter 0 character-counting loop](chapter-00.md#follow-one-loop-down-to-the-machine)
 
 ## What changed as computers evolved?
 
-The lecture groups overlapping changes into generations. Follow the named examples to see what each change made easier. [Fall 2025 slides, pp. 8–19](../assets/materials/f25-ch01.pdf#page=8)
+Charles Babbage designed the Difference Engine to calculate tables of numbers. Its method uses addition, which is easier to build with gears than multiplication or division. The design fits the job it needs to do. [Fall 2025 Difference Engine slide, p. 10](../assets/materials/f25-ch01.pdf#page=10) · [Computer History Museum on how the engine works](https://www.computerhistory.org/babbage/howitworks/)
 
-| Lecture example | What changed |
+Try the idea on a table of squares. The first three values are `1, 4, 9`. The gaps are `3` and `5`. If each new gap is 2 larger than the last, use addition to find the next two squares.
+
+??? note "Check the next two squares"
+
+    The next gaps are 7 and 9, so the next squares are `9 + 7 = 16` and `16 + 9 = 25`. Once you have the starting values, the repeated work is addition.
+
+A **stored-program computer** can change jobs by loading different instructions into memory. The Manchester Baby ran a program from electronic memory in 1948. The lecture's Institute for Advanced Study computer shows how memory works alongside the control and arithmetic units. [Fall 2025 stored-program slides, pp. 13–14](../assets/materials/f25-ch01.pdf#page=13) · [University of Manchester on the Baby](https://www.manchester.ac.uk/about/news/university-celebrates-babys-65th-birthday)
+
+Find those three parts on the earlier machine diagram and follow one turn of the character-counting loop. Memory holds the letters and the instructions. The control unit directs the steps of each instruction. The arithmetic unit adds one to the count when there is a match. [Fall 2024 machine diagram, p. 5](../assets/materials/f24-von-neumann.pdf#page=5)
+
+The IBM System/360 family gives an example of changing the hardware while keeping the same rules for software. Models shared an **instruction set architecture (ISA)**, the rules for what machine instructions do. Customers could move compatible software to a larger model as their needs grew. The models could still take different amounts of time to run that software. [Fall 2025 System/360 slides, pp. 16–17](../assets/materials/f25-ch01.pdf#page=16) · [IBM's System/360 history](https://www.ibm.com/history/system-360)
+
+The lecture's other examples show how available parts and the job at hand shaped what engineers built.
+
+| Machine | What the design shows |
 | --- | --- |
-| Babbage's Difference Engine | Mechanical parts could automate the repeated calculations used to produce numerical tables. |
-| The Institute for Advanced Study computer | A stored program could direct electronic control, arithmetic, memory and input/output units. |
-| IBM 608 | Transistor circuitry took the place of vacuum tubes in this calculator. |
-| IBM System/360 | A compatible family let customers choose different machine sizes while keeping a common architecture. |
-| Intel 4004 | Integration put a processor on a single chip. |
-| NVIDIA DGX | The lecture uses it as an example of specialized processors working together. |
-
-One change was about organization. A **stored-program computer** keeps instructions in memory so the processor can fetch and execute them. The Manchester Baby's 1948 run is an early example. Its designers used a short program to test an electronic memory. Changing the program changes the instructions the processor fetches. The earlier von Neumann lecture follows that process from memory to the processor. [Fall 2024 stored-program lecture](../assets/materials/f24-von-neumann.pdf#page=4) · [Computer History Museum timeline](https://www.computerhistory.org/timeline/computers/)
-
-System/360 illustrates the boundary from Chapter 0. If two models share the architecture a program uses, their internal hardware can differ while the program remains compatible. [Fall 2025 slides, pp. 16–17](../assets/materials/f25-ch01.pdf#page=16) · [IBM's System/360 history](https://www.ibm.com/history/system-360)
+| [Leibniz's calculator, p. 9](../assets/materials/f25-ch01.pdf#page=9) | A mechanical calculator can perform all four basic arithmetic operations. [Computer History Museum on the calculator](https://www.computerhistory.org/revolution/calculators/1/49/198) |
+| [Zuse Z1, p. 12](../assets/materials/f25-ch01.pdf#page=12) | Mechanical parts can follow a program. The machine was unreliable in use. [German Patent and Trade Mark Office on Zuse](https://www.dpma.de/en/explore/milestones/computer-pioneers/konrad-zuse) |
+| [IBM 608, p. 15](../assets/materials/f25-ch01.pdf#page=15) | Transistor circuits can do the work of vacuum tubes in a calculator. [Columbia University on the IBM 608](https://www.columbia.edu/cu/computinghistory/608.html) |
+| [Intel 4004, p. 18](../assets/materials/f25-ch01.pdf#page=18) | A programmable processor can fit on one chip. [Intel on the 4004](https://www.intel.com/content/www/us/en/history/virtual-vault/articles/the-intel-4004.html) |
 
 ## What does your workload need?
 
-The slides frame a design decision in terms of the required function, the properties you can measure, and the constraints you have to meet. A battery-powered sensor must record readings reliably within a limited energy budget. A shared service might prioritize requests per second. A personal computer may need compatibility with software users already run. [Fall 2025 slide, p. 21](../assets/materials/f25-ch01.pdf#page=21)
+A **workload** is the task you give the computer. Keep it fixed here by using the same character counter, file and target letter on both devices. Page 21 asks what the device must do, what you can measure and what limits it must meet. Both devices can return the correct count. Time and energy will help you choose between them. [Fall 2025 design criteria, p. 21](../assets/materials/f25-ch01.pdf#page=21)
 
-Compare designs using a **workload**, a defined program and input or a defined set of tasks. For a fixed job, CPU time is the time the processor spends executing the work being measured. Chapter 2 adds elapsed time and throughput, which answer different questions.
+For this exercise, each device counts the letters once a minute. The energy figures include the wait between runs. Suppose the battery version can use at most 5 millijoules (mJ) per minute. The desktop version must show the result within 80 milliseconds (ms). Which device would you pick for each version?
+
+| Device | Time to show the result | Energy per minute |
+| --- | --- | --- |
+| A | 60 ms | 8 mJ |
+| B | 90 ms | 4 mJ |
+
+??? note "Check which limits each device meets"
+
+    Pick B for battery power because it uses 4 mJ per minute. Pick A for the desktop version because it returns the count in 60 ms.
+
+To explain why one design runs the count faster, start with the time the processor spends on the job. Chapter 2 will look at what you include when you time the entire run.
 
 ## Work out CPU time
 
-A clock cycle is one tick of the processor clock. Clock rate is the number of cycles per second. **Average cycles per instruction (CPI)** is the number of cycles spent on the measured work divided by the number of instructions executed. Count repeated executions of a loop instruction each time it runs.
+**CPU time** measures how long the central processing unit (CPU) spends running the job. A **clock cycle** is one tick of the processor clock. The **clock rate** counts those ticks per second. At the slide's 3.0 gigahertz (GHz), there are 3 billion cycles per second. One cycle lasts about 0.33 nanoseconds. [Fall 2025 CPU time slide, p. 24](../assets/materials/f25-ch01.pdf#page=24)
+
+The **instruction count** includes every instruction the processor executes. If a loop runs an instruction six times, count all six. **Cycles per instruction (CPI)** is the average number of cycles per instruction for the job. If four instructions take five cycles in total, the average is `5 / 4 = 1.25`.
+
+Multiply the instruction count by average CPI to get the total cycles. Then divide by the number of cycles per second to get the time in seconds.
 
 ```text
-CPU time = instruction count × average CPI × clock cycle time
-         = instruction count × average CPI ÷ clock rate
+Total cycles = instruction count × average CPI
+CPU time = total cycles ÷ clock rate
 ```
 
-Clock cycle time is the reciprocal of clock rate. The lecture's 3.0 GHz example has about 0.333 nanoseconds per clock cycle. Instruction count depends on the program, compiler and ISA. Average CPI also depends on the processor design and the mix of instructions the workload executes. [Fall 2025 slides, pp. 24–25](../assets/materials/f25-ch01.pdf#page=24)
+In the 2024 lecture, the processor may spend several cycles fetching an instruction from memory. If a processor spends fewer cycles fetching the count loop's instructions, the loop can have a lower CPI. Rebuilding the program with a different compiler or for a different instruction set can also change how many instructions it runs. [Fall 2024 instruction fetch, p. 16](../assets/materials/f24-von-neumann.pdf#page=16) · [Fall 2025 CPU time takeaways, p. 25](../assets/materials/f25-ch01.pdf#page=25)
 
-Suppose two processors execute 100 million instructions for the same job. A runs at 2.4 GHz with an average CPI of 1.2. Dividing 120 million cycles by 2.4 billion cycles per second gives `0.050 s`.
+## Compare two processors on the same file { #check-your-understanding }
 
-B runs at 3.0 GHz with a CPI of 2.0. Its CPU time is about `0.067 s`. A finishes this job sooner because it uses fewer cycles and that advantage outweighs B's higher frequency.
+Both processors run the same compiled character counter on the same file. Assume each executes 100 million instructions. Try the comparison before opening the answer. This exercise adapts the first question from the Fall 2025 midterm.
 
-The lecture closes by asking what 1,024 processors could do when the parallel portion takes 90% of the original runtime. The serial tenth already sets a ceiling near 10×. Chapter 2 calculates the speedup when the parallel portion runs 1,024 times as fast. [Fall 2025 slides, pp. 26–27](../assets/materials/f25-ch01.pdf#page=26)
+| Processor | Clock rate | Average CPI for this run |
+| --- | --- | --- |
+| P | 1 GHz | 1.2 |
+| Q | 2 GHz | 2.0 |
 
-## Check your understanding
+1. **Find total cycles.** Multiply 100 million by the average CPI for each processor.
+2. **Compare CPU times.** Divide by the clock rate in cycles per second. Which processor spends less CPU time on the count?
+3. **Change just the CPI.** Suppose Q averages 2.6 cycles per instruction. Keep the clock rate and instruction count the same. Which processor now spends less CPU time on the count?
 
-1. With the same instruction count and frequency, what happens to CPU time if average CPI rises from 1.2 to 1.8?
-2. Name one constraint you would prioritize for a device that takes a temperature reading every minute and must run for a year on a battery.
+??? note "Check the CPU times"
 
-??? note "Answers"
+    P uses 120 million cycles. At 1 billion cycles per second, it takes `0.120 s` (120 ms). Q uses 200 million cycles. At 2 billion cycles per second, it takes `0.100 s` (100 ms). Q uses more cycles, and its shorter cycles give it the lower CPU time.
 
-    1. It becomes `1.8 / 1.2 = 1.5` times as long. With the other factors fixed, CPU time grows in proportion to CPI.
-    2. Energy per measurement cycle is a useful choice. Include the energy used while the device waits for the next reading.
+    At a CPI of 2.6, Q takes 130 ms. P still takes 120 ms, so it now uses less CPU time.
+
+## See what a faster scan can save { #connection-to-the-rest-of-the-course }
+
+The NVIDIA DGX example uses graphics processors for parts of deep-learning jobs that can run in parallel, or at the same time. The count has a part you can split too. Several workers could count letters in separate chunks and then add their totals. How much time can this save on the whole job? [Fall 2025 DGX example, p. 19](../assets/materials/f25-ch01.pdf#page=19) · [NVIDIA's DGX-1 announcement](https://nvidianews.nvidia.com/news/nvidia-launches-world-s-first-deep-learning-supercomputer)
+
+Suppose the original run takes 100 ms. Scanning the chunks accounts for 90 ms, and the other 10 ms go to setup and combining results. If the scan becomes 10 times as fast, keep those 10 ms and assume there's no added overhead. How long does the whole job take? What would it take if the scan could finish instantly?
+
+??? note "Check the whole job's time"
+
+    The scan takes `90 / 10 = 9 ms`. Add the other 10 ms to get 19 ms for the whole job. Even a scan that takes zero time leaves 10 ms of work. The biggest possible speedup in this example is `100 / 10 = 10×`.
+
+The final slide imagines the parallel part running 1,024 times as fast. Apply its 90% to the original **time** spent on that part. The other tenth still takes the same time. **Amdahl's law** puts this idea into a formula. In Chapter 2, you'll use that formula and learn how to compare real runs. [Fall 2025 Amdahl's law and parallelism, pp. 26–27](../assets/materials/f25-ch01.pdf#page=26) · [Chapter 2 whole-job speedup](chapter-02.md#estimate-the-whole-job-speedup)
 
 ## Reading order
 
-- [History, design tradeoffs and performance](../assets/materials/f25-ch01.pdf) (28 pages · PDF · 31.1 MiB). [Download PDF](../assets/materials/f25-ch01.pdf){: download="" }. Pages 3–6 collect suggested readings; 7–19 cover history; 20–27 introduce design considerations, CPU time and Amdahl’s law.
-- [Hennessy and Patterson](sources.md#hennessy-and-patterson), Chapter 1, develops quantitative design tradeoffs after this chapter and the next.
+- **Main lecture.** Use pages 8–19 for historical machines, page 21 for design criteria and pages 24–27 for CPU time and speedup. [Fall 2025 Chapter 1 slides](../assets/materials/f25-ch01.pdf) · [Download the Chapter 1 PDF](../assets/materials/f25-ch01.pdf){: download="" } (31.1 MiB)
+- **Textbook.** For more practice with performance and design choices, read Chapter 1 of [Hennessy and Patterson](sources.md#hennessy-and-patterson) after Chapter 2.
+- **Return to CPI later.** Chapter 5 shows where a processor can overlap work and where it has to wait. [Chapter 5 pipeline example](chapter-05.md#explain-why-a-pipeline-might-wait)
 
-## Connection to the rest of the course
+The slides retain their original course dates and classroom instructions. [Source notes](sources.md) · [Known corrections](errata.md)
 
-Keep the CPU-time relationship in mind while learning instructions. Return to it after [Chapter 5](chapter-05.md), where pipeline hazards give a concrete reason that extra parallelism does not always produce proportional speedup.
-
-Original files retain historical dates and course instructions. Use them as archived learning materials; see [source notes](sources.md) and [known corrections](errata.md).
-
-**Continue:** [Chapter 2: measuring computers](chapter-02.md)
+**Continue with [Chapter 2 · Measuring computers](chapter-02.md).**
