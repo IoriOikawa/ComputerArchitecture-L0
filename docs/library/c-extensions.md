@@ -1,16 +1,14 @@
 # C extensions · Files, structures, linked lists and recursion
 
-Use C pointers to work with files, build and release linked lists, and trace what each call needs in a recursive function. The 2024 lectures and exercises extend the Fall 2025 sequence here.
-
-**Before you begin** Build the [Chapter 8 pointer example](chapter-08.md#follow-a-pointer-to-its-object) and review [what a call saves](chapter-06.md#call-a-routine-that-calls-another-routine).
+In Chapter 8, you moved a pointer through `BANANA` until it reached the string's final zero. Here you'll read the same letters from a file. Then you'll put three of those letters in a linked list, follow the links and release each node. Finish by counting the list again with a recursive function. [Chapter 8 pointer trace](chapter-08.md#walk-within-an-array)
 
 ## Read from a named file
 
-In Chapter 7, the shell picked which file fed standard input. In C, you can open a file yourself with `fopen`. It returns a `FILE *`, a handle that the C library uses to track the stream. The mode `"r"` opens the file for text reading. Check the result before attempting to read.
+The 2024 I/O lecture opens a file, checks that it opened and closes it when the work is done. Here `fopen` opens the filename in `argv[1]`, the first argument after the program name. The mode `"r"` opens an existing file for reading. On success, you get a `FILE *`. This is the pointer you pass to the C library when you want to read from that stream. If opening fails, you get `NULL`. [Fall 2024 file operations, pp. 12–14](../assets/materials/f24-io-files.pdf#page=12)
 
-The earlier lecture compares the modes `"r"`, `"w"` and `"a"`. Use `"r"` for an existing input file. Opening with `"w"` creates an empty file or clears the existing contents. Opening with `"a"` writes at the end. A relative filename is resolved from the program's working directory. [2024 collection, file modes, pp. 12–14](../assets/materials/f24-io-files.pdf#page=12)
+Before you run it, trace the first two reads. The `B` leaves the count at 0. The first `A` makes it 1. Keep going through the remaining letters and the newline. What will the count be when the next read reports the end of the file?
 
-Save the program as `filecount.c` and [build it as C90](chapter-07.md#build-and-run-it-from-a-shell) with output name `filecount`. Use `./filecount sample.txt` on the Chapter 7 sample. Expect 3. The shell provides the filename through `argv[1]`, so the program first checks that the argument is present.
+Save the program as `filecount.c`. Keep the result of `fgetc` in an `int` so it can hold either a character or `EOF`. After the loop, `ferror` tells you whether a read error caused it to stop. The program closes the stream on either path. [C library character input](https://sourceware.org/glibc/manual/latest/html_node/Character-Input.html) · [End of file and errors](https://sourceware.org/glibc/manual/latest/html_node/EOF-and-Errors.html)
 
 ```c
 #include <stdio.h>
@@ -53,55 +51,99 @@ int main(int argc, char *argv[])
 }
 ```
 
-Store each read in an `int` so you can distinguish a byte value from `EOF`. Check `ferror` while the stream is open, then close it when you finish. Try an empty file and a name that does not exist to see how the program distinguishes zero matches from an open failure. [GNU C Library on end-of-file and errors](https://sourceware.org/glibc/manual/latest/html_node/EOF-and-Errors.html)
+Run these commands in the folder with `filecount.c`. The second command creates a file with `BANANA` and a newline. [Chapter 7 C90 build](chapter-07.md#build-and-run-it-from-a-shell)
 
-The same lecture reads text at three levels. Pick the one that matches what you want to do. [2024 collection, formatted and unformatted input, pp. 15–22](../assets/materials/f24-io-files.pdf#page=15)
+```sh
+cc -std=c90 -pedantic-errors -Wall -Wextra filecount.c -o filecount
+printf 'BANANA\n' > banana.txt
+./filecount banana.txt
+```
 
-| Unit of input | How to use it |
-| --- | --- |
-| Character | `fgetc(input)` returns the next character or `EOF`. Spaces and newlines count as characters. |
-| Word or field | For `char word[20]`, `fscanf(input, "%19s", word)` reads up to 19 non-whitespace characters and adds a terminator. Check for one successful assignment. |
-| Line or part of a line | With `char line[80]`, `fgets(line, sizeof line, input)` reads at most 79 characters. It keeps the newline when it fits and appends a terminator. Check for a null result and handle long lines if the full line is needed. |
+It prints `3`. In Chapter 8, a zero character marked the end of the string in memory. Here the newline is another character to check. The read after it returns `EOF`, and the loop ends.
 
-For formatted input, the stream is a `FILE *` and each conversion needs a suitable destination. See the [2024 I/O reading note](errata.md#file-input-examples).
+### Check an empty file and a missing file { #check-your-understanding }
+
+Make a separate empty file and try a name that does not exist in your folder. Predict which run prints a count. If you already have a file named `missing.txt`, use a different name for the second run.
+
+```sh
+printf '' > banana-empty.txt
+./filecount banana-empty.txt
+./filecount missing.txt
+```
+
+??? note "Check what each run reports"
+
+    The empty file opens successfully. Its first read returns `EOF`, so the program prints `0`. The missing file fails at `fopen`, and the program reports the problem before reading any characters.
+
+??? note "Try the 2024 word and line examples"
+
+    The lecture compares reading a character, a word and a line. Suppose your file holds `BANANA APPLE` followed by a newline. What would the first read give you with each approach? [Fall 2024 formatted and line input, pp. 15–21](../assets/materials/f24-io-files.pdf#page=15)
+
+    | Read | First result |
+    | --- | --- |
+    | `fgetc(input)` | The letter `B`. The counting loop keeps reading the space and newline as well as the letters. |
+    | `fscanf(input, "%19s", word)` with `char word[20]` | The word `BANANA`. The field width leaves room for the final zero. Check that the call returns 1 before using `word`. |
+    | `fgets(line, sizeof line, input)` with `char line[80]` | The whole line for this input, including its newline and a final zero added by `fgets`. Use `line` after a successful read. |
+
+    Try `printf 'BANANA APPLE\n' > two-words.txt` and run `./filecount two-words.txt`. This time you should get 4. [File input reading note](errata.md#file-input-examples)
 
 ## Build and release a list
 
-A `struct` groups related fields in a single object. Here, each `struct Node` contains an integer and a pointer to the next node. This is the same layout idea as [the LC-3 list in Chapter 6](chapter-06.md#compare-arrays-and-linked-lists-in-memory). C uses the declared field types to find their locations. Access a field with `node->value` when `node` is a pointer.
+For the next example, take the first three letters of `BANANA` and put them directly in the program. Give each letter its own **node**. A `struct` groups fields in one object. Our `struct Node` holds a letter and an address called `next`. Use `.` to access a field in a struct variable. If `node` points to a struct, `node->letter` means `(*node).letter`. The 2024 lecture uses the same two forms to access fields in a student record. [Fall 2024 structures, pp. 9–14](../assets/materials/f24-structs.pdf#page=9)
 
-The earlier structure lecture groups a student's name, ID and graduation flag. Apply `.` to a record and `->` to a pointer to the record. If `p` points to a record, `p->id` means `(*p).id`. A `char *` member holds an address. An array member such as `char name[50]` would hold 50 characters inside the record itself. Use `sizeof` on the whole structure when allocating one, since its layout can include padding. [2024 collection, Structures, pp. 3–13](../assets/materials/f24-structs.pdf#page=3)
+`head` points to the first node. Each `next` points to the following node. The last node's `next` is `NULL`. The nodes can live at different addresses, so you reach the next one by reading its link. The LC-3 list used a word in each node for that same job. [Fall 2024 list layout and traversal, pp. 2–6](../assets/materials/f24-linked-lists.pdf#page=2) · [Chapter 6 list in LC-3 memory](chapter-06.md#compare-arrays-and-linked-lists-in-memory)
 
-The list starts with a null head. To insert at the front, allocate a node, connect it to the old head, then update the head. The caller passes `&head` so the function can change the pointer variable itself.
+### Create the nodes at the front
+
+Start with `head = NULL`. In `push_front`, `malloc(sizeof *node)` reserves enough memory for one node. If it returns `NULL`, the function reports failure to the caller. Otherwise it sets the letter, points `next` to the old head, and makes the new node the head. [Fall 2024 allocation example, pp. 13–14](../assets/materials/f24-structs.pdf#page=13) · [C library allocation](https://sourceware.org/glibc/manual/latest/html_node/Basic-Allocation.html)
+
+The caller passes `&head`. Because `head` is a `struct Node *`, its address has type `struct Node **`. Inside the function, assigning to `*head` updates the caller's pointer. In Chapter 8, you passed `&a` to let the swap write to `a` in the same way. [Fall 2024 passing the address of the head, pp. 9–11](../assets/materials/f24-linked-lists.pdf#page=9) · [Chapter 8 integer swap](chapter-08.md#swap-two-values-through-their-addresses)
+
+On paper, start with an empty list and push `N`, then `A`, then `B`. Draw what `head` and each `next` point to after every push. Which letter will the traversal visit first?
+
+??? note "Check the links after each push"
+
+    | Letter just added | Links from `head` |
+    | --- | --- |
+    | `N` | `N → NULL` |
+    | `A` | `A → N → NULL` |
+    | `B` | `B → A → N → NULL` |
+
+    Each new letter goes at the front, so the traversal starts at `B`.
+
+### Follow `next` and free each node
+
+Save this as `list.c`. Read the `for` loop first. A pointer named `current` starts at `head`. Each pass checks the letter and advances with `current = current->next`. Which node does `current` reach after `B`? Keep tracing and predict the count at `NULL`. [Fall 2024 list traversal, p. 6](../assets/materials/f24-linked-lists.pdf#page=6)
 
 ```c
 #include <stdio.h>
 #include <stdlib.h>
 
 struct Node {
-    int value;
+    char letter;
     struct Node *next;
 };
 
-static int push_front(struct Node **head, int value)
+static int push_front(struct Node **head, char letter)
 {
     struct Node *node = malloc(sizeof *node);
 
     if (node == NULL) {
         return 0;
     }
-    node->value = value;
+    node->letter = letter;
     node->next = *head;
     *head = node;
     return 1;
 }
 
-static void clear(struct Node **head)
+static void clear_list(struct Node **head)
 {
     while (*head != NULL) {
-        struct Node *node = *head;
+        struct Node *old = *head;
 
-        *head = node->next;
-        free(node);
+        *head = old->next;
+        free(old);
     }
 }
 
@@ -109,52 +151,90 @@ int main(void)
 {
     struct Node *head = NULL;
     const struct Node *current;
+    unsigned long count = 0;
 
-    if (!push_front(&head, 4) || !push_front(&head, 9)) {
-        clear(&head);
+    if (!push_front(&head, 'N') || !push_front(&head, 'A') ||
+        !push_front(&head, 'B')) {
+        fputs("Could not allocate a node.\n", stderr);
+        clear_list(&head);
         return 1;
     }
+
     for (current = head; current != NULL; current = current->next) {
-        printf("%d\n", current->value);
+        printf("%c\n", current->letter);
+        if (current->letter == 'A') {
+            count += 1;
+        }
     }
-    clear(&head);
+    printf("A count: %lu\n", count);
+
+    clear_list(&head);
     return 0;
 }
 ```
 
-Save this as `list.c`. Build it the same way with output name `list`. Running `./list` prints 9 and then 4 on separate lines. During cleanup, save the next address while the current node is still alive. Every successfully allocated node is released once. This also works when an allocation fails partway through building the list. [GNU C Library on allocation](https://sourceware.org/glibc/manual/latest/html_node/Basic-Allocation.html)
+```sh
+cc -std=c90 -pedantic-errors -Wall -Wextra list.c -o list
+./list
+```
 
-The 2024 list slides use `&head` for an append. With an empty list, assign the new node to `*head`. With an existing list, walk to the last node and set its `next`. For removal, find the outgoing node, reconnect the chain around it, and then release it. If the first node is removed, update `*head`. [2024 collection, Linked lists, pp. 8–15](../assets/materials/f24-linked-lists.pdf#page=8)
+The program prints `B`, `A` and `N` on separate lines, then `A count: 1`. The loop reaches `NULL` after reading `N`'s link. The variable `head` still points to `B` when traversal ends.
+
+To release the list, `clear_list` first moves the caller's head to `old->next`, then frees `old`. On the first pass, the head moves from `B` to `A` while `B` is still alive. You can then give back `B`'s memory. Repeat until `head` is `NULL`. If an allocation failed during setup, this same loop releases the nodes that were already added. [Fall 2024 removal steps, pp. 14–15](../assets/materials/f24-linked-lists.pdf#page=14) · [C library on freeing a chain of nodes](https://sourceware.org/glibc/manual/latest/html_node/Freeing-after-Malloc.html)
+
+??? note "Print the order in which the nodes are freed"
+
+    In `clear_list`, add `printf("Free %c\n", old->letter);` just before `free(old)`. Rebuild and run. The last three lines should be `Free B`, `Free A` and `Free N`, in that order.
+
+??? note "Try the removal in the 2024 borrowing project"
+
+    On page 2, the node for `Computer Architecture` is between `Calculus II` and `Calculus III`. Before freeing that node, which link must the removal change? [Fall 2024 borrowing project, p. 2](../assets/materials/f24-c-project.pdf#page=2)
+
+    `Calculus II`'s `next` should point to `Calculus III`. After that change, following links from the head skips `Computer Architecture`, and you can free the removed node.
 
 ## Follow a recursive call in both directions
 
-A function is **recursive** when it calls itself. Give it a base case that returns immediately and a recursive step that moves closer to that case. For small positive inputs, this function adds the integers from 1 through `n`.
+The loop counted one node at a time. A **recursive** function calls itself for the rest of the list. At each node, count 1 if the letter is `A`, then add the count from `next`. When the pointer is `NULL`, there are no nodes left. That is the **base case**, where the function returns without making another call. [Chapter 6 nested calls](chapter-06.md#call-a-routine-that-calls-another-routine)
+
+For `B → A → N → NULL`, write one row for each call. What does the call on `NULL` return? Then trace back through `N`, `A` and `B`. Each call has its own `here` value to add when the next call returns.
 
 ```c
-int sum_to(int n)
+static unsigned long count_a_recursive(const struct Node *node)
 {
-    if (n <= 0) {
+    unsigned long here = 0;
+
+    if (node == NULL) {
         return 0;
     }
-    return n + sum_to(n - 1);
+    if (node->letter == 'A') {
+        here = 1;
+    }
+    return here + count_a_recursive(node->next);
 }
 ```
 
-For `sum_to(3)`, the calls descend from 3 to 2 to 1 to 0. The base case returns 0. The waiting calls then return 1, 3 and 6, in that order. Each call needs its own `n` after its child returns. This extends the [nested call in Chapter 6](chapter-06.md#call-a-routine-that-calls-another-routine).
+To check your trace, put this function just before `main` in `list.c`. Add the line below after the print of `A count`, while the list is still available. Rebuild and run again.
 
-In the HW8 counting draft, a positive even argument decreases by 1, and a positive odd argument decreases by 2. Each positive call returns one plus the next call's result. Starting at 6 gives `6 → 5 → 3 → 1 → −1`. The last call returns zero, so the result is 4. Use the same trace to try the original input of 20. [Earlier HW8 draft](../assets/materials/f24-recursion-source.tex)
+```c
+printf("Recursive count: %lu\n", count_a_recursive(head));
+```
 
-## Check your understanding
+??? note "Check the return values"
 
-1. Why can a successful run print 0 for an empty file while a missing file reports an error?
-2. After pushing 4 and then 9 to the front of the list, where does the head point? Why does cleanup read `node->next` before calling `free`?
-3. Adapt the 2024 palindrome task. When the string has length 0 or 1, return true. Otherwise compare the two ends. How can you ask the next call to check the inside without copying the string?
+    | Current node | Count returned |
+    | --- | --- |
+    | `NULL` | 0 |
+    | `N` | `0 + 0 = 0` |
+    | `A` | `1 + 0 = 1` |
+    | `B` | `0 + 1 = 1` |
 
-??? note "Answers"
+    The new line prints `Recursive count: 1`. Both versions stop at `NULL`. In the recursive version, the waiting calls add their values on the way back.
 
-    1. An empty file opens successfully and reaches the end without a match. A missing file fails at `fopen`, before the program can attempt a read.
-    2. The head points to the node containing 9, which links to the node containing 4. After freeing 9's node, its fields are no longer available to read.
-    3. After matching the ends, pass `text + 1` and `length - 2` to the next call. Because the base case comes first, both end positions are valid when you compare them. Try `""`, `"a"`, `"level"` and `"abca"`.
+??? note "Try the archived palindrome exercise"
+
+    The earlier recursion draft asks you to check whether a string reads the same from both ends. Use a pointer to the first character to check and a length. Start with the base case. A length of 0 or 1 passes. Otherwise, compare the first and last characters. If they match, which pointer and length should the next call receive? Try `"level"` and `"abca"`. [Earlier recursion draft, question 2](../assets/materials/f24-recursion-source.tex)
+
+    Pass `text + 1` and `length - 2` to check the inside of the same array. For `"level"`, both pairs match and the call reaches length 1. For `"abca"`, the outside `a`s match, then the comparison of `b` and `c` fails.
 
 ## Reading order
 
@@ -178,11 +258,15 @@ In the HW8 counting draft, a positive even argument decreases by 1, and a positi
 - [Linked-list project starter](../assets/materials/f24-c-template.c) (C · 4 KiB). Project starter. It does not yet contain every field required by the borrowing-system specification; see the source note below.
 
 !!! note "Starter/specification mismatch"
-    The borrowing-system specification includes a reserved flag. The archived `LibRec` starter and completed example contain title, deadline and next fields, so they are useful starting points rather than complete implementations of that specification.
+    The borrowing project also needs a flag for reserved books. Add that field when adapting the archived `LibRec` starter, which has fields for the title, deadline and next node.
 
 ## Archived recursion exercise { #recursion-as-a-next-topic }
 
-- [Recursion and palindrome exercise (LaTeX source)](../assets/materials/f24-recursion-source.tex) (TEX · 3 KiB). The archive preserves the HW8 draft as found, with its internal HW6 heading and a duplicate opening brace. Try the web self-check first, then trace the draft's counting problem by writing one row per call.
+The archive contains a LaTeX draft dated 2022. In question 1, an argument below 1 returns 0. For each positive argument, the function adds 1 to the next call's result. Start at 6. Subtract 1 from even arguments and 2 from odd arguments. How many calls contribute 1? Try the same trace from the draft's starting value of 20. [Recursion exercise draft](../assets/materials/f24-recursion-source.tex) · [Archive note](errata.md#assignment-and-source-caveats)
+
+??? note "Check the counting exercise"
+
+    Starting at 6 gives `6 → 5 → 3 → 1 → −1`. Four positive calls contribute, so the result is 4. Starting at 20 gives the initial even call and ten positive odd calls, from 19 down to 1. The result is 11.
 
 ## Practice and projects
 
@@ -199,6 +283,6 @@ In the HW8 counting draft, a positive even argument decreases by 1, and a positi
     - [Linked-list project original completed example](../assets/materials/f24-c-template-complete.c) (C · 3 KiB).
 
 
-Original files retain historical dates and course instructions. Use them as archived learning materials; see [source notes](sources.md) and [known corrections](errata.md).
+The source files retain their dates and classroom instructions. [Source notes](sources.md) · [Known corrections](errata.md)
 
-**Continue:** [Browse all assignments](assignments.md)
+[Browse all assignments](assignments.md)
