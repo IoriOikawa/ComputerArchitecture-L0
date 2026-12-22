@@ -4,6 +4,8 @@ Study computer architecture through the Fall 2025 chapter sequence. The lessons 
 
 **Start with [Chapter 0](chapter-00.md).** Read each chapter, trace the worked example, then answer the self-check before opening its answers. The original slides and assignments sit alongside the lesson for further practice.
 
+Follow the page-number links in the lessons to compare a worked example with its original diagram, code or exercise.
+
 ## Reading map
 
 | Step | Main topic | What you will do |

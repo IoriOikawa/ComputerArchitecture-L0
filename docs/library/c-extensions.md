@@ -8,6 +8,8 @@ Use C pointers to work with files, build and release linked lists, and trace wha
 
 In Chapter 7, the shell picked which file fed standard input. In C, you can open a file yourself with `fopen`. It returns a `FILE *`, a handle that the C library uses to track the stream. The mode `"r"` opens the file for text reading. Check the result before attempting to read.
 
+The earlier lecture compares the modes `"r"`, `"w"` and `"a"`. Use `"r"` for an existing input file. Opening with `"w"` creates an empty file or clears the existing contents. Opening with `"a"` writes at the end. A relative filename is resolved from the program's working directory. [2024 collection, file modes, pp. 12–14](../assets/materials/f24-io-files.pdf#page=12)
+
 Save the program as `filecount.c` and [build it as C90](chapter-07.md#build-and-run-it-from-a-shell) with output name `filecount`. Use `./filecount sample.txt` on the Chapter 7 sample. Expect 3. The shell provides the filename through `argv[1]`, so the program first checks that the argument is present.
 
 ```c
@@ -53,9 +55,21 @@ int main(int argc, char *argv[])
 
 Store each read in an `int` so you can distinguish a byte value from `EOF`. Check `ferror` while the stream is open, then close it when you finish. Try an empty file and a name that does not exist to see how the program distinguishes zero matches from an open failure. [GNU C Library on end-of-file and errors](https://sourceware.org/glibc/manual/latest/html_node/EOF-and-Errors.html)
 
+The same lecture reads text at three levels. Pick the one that matches what you want to do. [2024 collection, formatted and unformatted input, pp. 15–22](../assets/materials/f24-io-files.pdf#page=15)
+
+| Unit of input | How to use it |
+| --- | --- |
+| Character | `fgetc(input)` returns the next character or `EOF`. Spaces and newlines count as characters. |
+| Word or field | For `char word[20]`, `fscanf(input, "%19s", word)` reads up to 19 non-whitespace characters and adds a terminator. Check for one successful assignment. |
+| Line or part of a line | With `char line[80]`, `fgets(line, sizeof line, input)` reads at most 79 characters. It keeps the newline when it fits and appends a terminator. Check for a null result and handle long lines if the full line is needed. |
+
+For formatted input, the stream is a `FILE *` and each conversion needs a suitable destination. See the [2024 I/O reading note](errata.md#file-input-examples).
+
 ## Build and release a list
 
 A `struct` groups related fields in a single object. Here, each `struct Node` contains an integer and a pointer to the next node. This is the same layout idea as [the LC-3 list in Chapter 6](chapter-06.md#compare-arrays-and-linked-lists-in-memory). C uses the declared field types to find their locations. Access a field with `node->value` when `node` is a pointer.
+
+The earlier structure lecture groups a student's name, ID and graduation flag. Apply `.` to a record and `->` to a pointer to the record. If `p` points to a record, `p->id` means `(*p).id`. A `char *` member holds an address. An array member such as `char name[50]` would hold 50 characters inside the record itself. Use `sizeof` on the whole structure when allocating one, since its layout can include padding. [2024 collection, Structures, pp. 3–13](../assets/materials/f24-structs.pdf#page=3)
 
 The list starts with a null head. To insert at the front, allocate a node, connect it to the old head, then update the head. The caller passes `&head` so the function can change the pointer variable itself.
 
@@ -110,6 +124,8 @@ int main(void)
 
 Save this as `list.c`. Build it the same way with output name `list`. Running `./list` prints 9 and then 4 on separate lines. During cleanup, save the next address while the current node is still alive. Every successfully allocated node is released once. This also works when an allocation fails partway through building the list. [GNU C Library on allocation](https://sourceware.org/glibc/manual/latest/html_node/Basic-Allocation.html)
 
+The 2024 list slides use `&head` for an append. With an empty list, assign the new node to `*head`. With an existing list, walk to the last node and set its `next`. For removal, find the outgoing node, reconnect the chain around it, and then release it. If the first node is removed, update `*head`. [2024 collection, Linked lists, pp. 8–15](../assets/materials/f24-linked-lists.pdf#page=8)
+
 ## Follow a recursive call in both directions
 
 A function is **recursive** when it calls itself. Give it a base case that returns immediately and a recursive step that moves closer to that case. For small positive inputs, this function adds the integers from 1 through `n`.
@@ -124,7 +140,9 @@ int sum_to(int n)
 }
 ```
 
-For `sum_to(3)`, the calls descend from 3 to 2 to 1 to 0. The base case returns 0. The waiting calls then return 1, 3 and 6, in that order. Each call needs its own `n` after its child returns. This follows the recursive sum in the Fall 2025 LC-3 handout and builds on [Chapter 6's nested call](chapter-06.md#call-a-routine-that-calls-another-routine).
+For `sum_to(3)`, the calls descend from 3 to 2 to 1 to 0. The base case returns 0. The waiting calls then return 1, 3 and 6, in that order. Each call needs its own `n` after its child returns. This extends the [nested call in Chapter 6](chapter-06.md#call-a-routine-that-calls-another-routine).
+
+In the HW8 counting draft, a positive even argument decreases by 1, and a positive odd argument decreases by 2. Each positive call returns one plus the next call's result. Starting at 6 gives `6 → 5 → 3 → 1 → −1`. The last call returns zero, so the result is 4. Use the same trace to try the original input of 20. [Earlier HW8 draft](../assets/materials/f24-recursion-source.tex)
 
 ## Check your understanding
 

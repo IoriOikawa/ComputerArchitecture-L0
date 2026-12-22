@@ -4,13 +4,25 @@ Build a C program from source and run it with a file as input. The program reuse
 
 **Before you begin** Review the difference between [assembly, linking and loading](chapter-06.md#resolve-a-label-in-two-passes) and the [LC-3 counting loop](chapter-05.md#trace-a-character-count).
 
+## Read the C and Java comparison
+
+The lecture describes C as high-level when you compare it with assembly. The same C code exposes more details about memory when you compare it with Java. Look at what the language or its runtime does for you, and what the program has to handle. [Fall 2025 abstraction slides, pp. 7–11](../assets/materials/f25-ch07.pdf#page=7) · [C and Java, pp. 19–22](../assets/materials/f25-ch07.pdf#page=19)
+
+| Task | What to look for in the comparison |
+| --- | --- |
+| Declare a loop counter | Java can declare the counter in the `for` header. The C89 example declares it at the start of the block and assigns its first value in the header. |
+| Access an array element | Java checks that the index is within the array. In C, write the loop condition or an explicit check so each access stays in range. |
+| Allocate an object | Java's runtime manages reclamation. When a C program obtains storage from `malloc`, it must arrange for that storage to be released. |
+
+For the loop itself, the familiar `while` and `for` structure carries over. The `do` loop tests its condition after the body, so it executes once even if the first test is false. [Fall 2025 control-flow comparison, p. 28](../assets/materials/f25-ch07.pdf#page=28) · [Earlier C control-flow slides](../assets/materials/f24-c-controls.pptx)
+
 ## Write the loop in C
 
 C lets you express the loop in terms of variables, types, conditions and function calls. A compiler chooses target instructions, and the standard library provides operations such as reading a character. The instructions depend on the target machine. A normal host C compiler produces code for the chosen host target.
 
 In the earlier C lessons, a function prototype gives its name, return type and parameter types. Its definition supplies the body. For the example below, `stdio.h` declares input and output functions for the compiler. That lets it check how the program calls them before the linker locates the definitions.
 
-Save this program as `charcount.c`. It counts uppercase A in standard input, the stream a program reads from by default.
+On the slide, `charcount.c` counts every character from standard input, the stream the program reads by default. You can account for its result of 14 by counting six characters plus a newline on each of the two input lines. The web version keeps the same input loop and counts only uppercase A, as in the LC-3 exercise. Save it as `charcount.c`. [Fall 2025 character-count example, pp. 35–39](../assets/materials/f25-ch07.pdf#page=35)
 
 ```c
 #include <stdio.h>
@@ -50,11 +62,11 @@ printf 'BANANA\n' > sample.txt
 ./charcount < sample.txt
 ```
 
-The output is `3`. The shell connects the file to the program's input with `<`. Use `./charcount < sample.txt > result.txt` to send the printed count to a file. The `./` in the command selects the executable in your current directory.
+The output is `3`. The shell connects the file to the program's input with `<`. Use `./charcount < sample.txt > result.txt` to send the printed count to a file. The `./` in the command selects the executable in your current directory. The lecture shows the same two redirections with the all-character counter. [Fall 2025 redirection examples, pp. 38–39](../assets/materials/f25-ch07.pdf#page=38)
 
 `C89` and `C90` refer to the ANSI and ISO editions of the first C standard. The lesson examples use that style. In particular, place declarations before statements in each block and use `/* ... */` for comments. The `-std=c90` and `-pedantic-errors` options ask the compiler to check this dialect.
 
-The slides use ASCII and EBCDIC to show that character encodings can differ. In C, compare with the literal `'A'`. For a case-insensitive version of this input loop, add `<ctype.h>` and compare `toupper(ch)` with `'A'` after checking for `EOF`. `ch` comes directly from `getchar()`, which supplies a valid input to the conversion. [GNU C Library case conversion reference](https://sourceware.org/glibc/manual/latest/html_node/Case-Conversion.html)
+The slides show why uppercase conversion based on the numbers 97, 122 and 32 assumes ASCII. The standard interface is `toupper` in `<ctype.h>`. For a case-insensitive count, compare `toupper(ch)` with `'A'` after checking for `EOF`. The result of `getchar()` after that check is a valid input to `toupper`. [Fall 2025 character-encoding and interface slides, pp. 50–56](../assets/materials/f25-ch07.pdf#page=50) · [GNU C Library case conversion reference](https://sourceware.org/glibc/manual/latest/html_node/Case-Conversion.html)
 
 ## See what each build stage produces
 
@@ -74,17 +86,21 @@ cc charcount.o -o charcount
 | Assemble | `charcount.o` contains machine code and information the linker needs. |
 | Link | `charcount` is the executable. The linker resolves references such as `printf` through the target's libraries. |
 
+Use the slide's `getchar` call to follow one name through the build. The header supplies a declaration before compilation. The object file can refer to the library function, and the linker handles the reference. When the executable links dynamically, the library supplies the implementation at run time. The slide uses one system's header and library paths as examples. Keep the symbolic `EOF` in your source. [Fall 2025 build stages, pp. 40–49](../assets/materials/f25-ch07.pdf#page=40)
+
 Use the error message to identify the stage to inspect. An undeclared name in C points you back to the source or its headers. An undefined reference during linking points to a missing definition or library. Once the program runs, use a small known input and step through the loop to compare the values of `ch` and `count`. [GCC stage options](https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html)
 
 ## Check your understanding
 
 1. What should the program print for an empty file and for a file containing `aAa`?
 2. Which command gives you readable target assembly? Which command combines an object file with the required library references?
+3. For the file created above, containing BANANA and one newline, how many characters does the slide's all-character counter count?
 
 ??? note "Answers"
 
     1. The empty file prints 0. The second prints 1 because only the uppercase A matches.
     2. `cc -std=c90 -S charcount.i -o charcount.s` produces assembly. `cc charcount.o -o charcount` links the program.
+    3. It counts 7. The web counter prints 3 because it only increments for A.
 
 ## Reading order
 

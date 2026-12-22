@@ -4,9 +4,28 @@ Use a pointer to change an object in another function and to walk through a C st
 
 **Before you begin** Build the program in [Chapter 7](chapter-07.md) and review the distinction between a value and an address in [Chapter 3](chapter-03.md#find-the-instructions-operands).
 
+## Read the uppercasing loop
+
+The lecture opens with a program that reads one character, converts lowercase letters to uppercase, and writes each result with `putchar`. It uses the same `getchar` and `EOF` pattern as Chapter 7. The slide about comments asks you to describe the program from the caller's perspective. For this example, the contract is that it reads standard input and writes the converted text to standard output. [Fall 2025 uppercase program and comment exercise, pp. 6–8](../assets/materials/f25-ch08.pdf#page=6)
+
+### Check what the condition evaluates to
+
+In C89, zero counts as false and a nonzero value counts as true. Comparisons and the operators `!`, `&&` and `||` produce integer results of 0 or 1. The slides use two short examples to show how this affects a condition. [Fall 2025 conditions and logic, pp. 9–16](../assets/materials/f25-ch08.pdf#page=9)
+
+| Expression in the slides | How C evaluates it |
+| --- | --- |
+| `if (i = 5)` | Assigns 5 to `i`, then tests 5. To test equality, use `if (i == 5)`. |
+| `-10 < i < -1` | Compares `-10` with `i`, then compares the resulting 0 or 1 with −1. Both give false. To test the range, use `-10 < i && i < -1`. |
+
+`&&` only evaluates its second operand when its first operand is true. Later in the chapter, that lets you check whether a pointer exists before dereferencing it. In C89, declare variables at the start of their block. A nested block can have declarations of its own. [Fall 2025 declaration slides, pp. 17–22](../assets/materials/f25-ch08.pdf#page=17)
+
 ## Follow a pointer to its object
 
 A **pointer** value can identify the location of an object. If `value` is an `int`, then `&value` has type `int *` and gives its address. If `p` holds that address, `*p` accesses the original `int`. This access through a pointer is called **indirection**.
+
+In the slide's memory diagram, `a` and `b` both contain 42. `pa` points to `a`, `pb` points to `b`, and `pc` points to `pa`. Think of `*` as following an arrow. `pa == pb` is false because the objects differ. `*pa == *pb` is true because both values are 42. Following `pc` twice with `**pc` reaches the value in `a`. [Fall 2025 pointer diagram, p. 58](../assets/materials/f25-ch08.pdf#page=58)
+
+Read `int *p1, p2` one name at a time. `p1` is a pointer and `p2` is an integer. To declare two pointers, write `int *p1, *p2`. [Fall 2025 pointer declarations, pp. 59–60](../assets/materials/f25-ch08.pdf#page=59)
 
 Save this program as `pointers.c` and build it with the [C90 command from Chapter 7](chapter-07.md#build-and-run-it-from-a-shell), substituting `pointers.c` and `pointers`.
 
@@ -43,9 +62,11 @@ int main(void)
 }
 ```
 
-The output is `30` on the first line and `3` on the second. C passes the value of each argument. `set_to_30` receives a copy of the address, and writing through that copy changes the caller's `value`. Assigning a different address to the local parameter `p` would only change that parameter.
+The output is `30` on the first line and `3` on the second. C passes the value of each argument. `set_to_30` receives a copy of the address, and writing through that copy changes the caller's `value`. Assigning a different address to the local parameter `p` would only change that parameter. The 2024 swap diagrams trace the same distinction. [2024 collection, swapping values, pp. 4–7](../assets/materials/f24-pointers-1.pdf#page=4) · [Swapping through addresses, pp. 13–16](../assets/materials/f24-pointers-1.pdf#page=13)
 
 ## Walk within an array
+
+The lecture declares `char string[10] = "Hello"` and makes `pc = string + 1`. Both `pc` and `&string[1]` point at the `e`. Starting a `%s` print there reads `ello` and stops at the terminator. The slide puts different text around the suffix to print `Yellow Jello!`. [Fall 2025 string diagram, pp. 44–46](../assets/materials/f25-ch08.pdf#page=44)
 
 `word` is an array with seven elements, including the terminating `'\0'`. In the call `count_a(word)`, the array expression supplies a pointer to its first element. The parameter `const char *text` lets the routine read the characters, while `++text` moves its local pointer to the next element. A pointer to `int` moves by one `int` element when incremented.
 
@@ -59,23 +80,27 @@ An array has storage for its elements. A pointer holds an address. Where `word` 
 
 `p[i]` means `*(p + i)` within the array. A pointer may advance to one position past the last element for an end comparison. Dereference it only when it points to an actual element. For a string, the terminator itself is an element you can read.
 
+The last slide's array loop takes `{1, 2, 3}` and writes `{3, 6, 9}` into a second array, element by element. If `out` is that array in the current block, `sizeof out / sizeof out[0]` gives its element count. Once you pass an address to a function, pass the count too. [Fall 2025 array examples, pp. 67–69](../assets/materials/f25-ch08.pdf#page=67) · [2024 collection, Pointers II, pp. 4–11](../assets/materials/f24-pointers-2.pdf#page=4)
+
 ## Keep the object alive for every access
 
 The 2024 pointer exercise returns an address from a function named `toLowerCase`. The declared `char *` return type can hold an address. The problem is that the addressed array was declared inside the function with automatic storage duration. Its lifetime ends when the function returns, so the caller has no live array to read through that address.
 
 For a conversion function, let the caller provide a destination array and its capacity. Check that there is space for both the converted characters and the final `'\0'`. Another design uses dynamically allocated storage and gives the caller responsibility for releasing it. That design appears in the [C extensions](c-extensions.md#build-and-release-a-list).
 
-When you see a pointer, ask which object it refers to, whether the object is still alive, and which elements you can access. A null pointer represents the absence of an object and must be checked before dereferencing.
+When you see a pointer, ask which object it refers to, whether the object is still alive, and which elements you can access. A null pointer represents the absence of an object. If `p` is null or points to a live `int`, `p != NULL && *p == 30` tests the integer only when there is one.
 
 ## Check your understanding
 
 1. If `set_to_30` instead receives an `int` parameter and assigns 30 to that parameter, what does the caller's `value` remain?
 2. If the array contains `"A\0AA"`, how many matches does `count_a` return? What must you pass to count all four data elements before the implicit final terminator?
+3. In the lecture's pointer diagram, suppose you write `**pc = 7`. What are the new values of `a` and `b`?
 
 ??? note "Answers"
 
     1. It remains 10. The assignment changes a local copy of the integer. To change the caller's object, pass its address and write through it.
     2. It returns 1 because the explicit zero ends the string. Pass the array and a length of 4 to process the embedded zero as data.
+    3. Following `pc` reaches `pa`, and following `pa` reaches `a`. The assignment changes `a` to 7 and leaves `b` at 42.
 
 ## Reading order
 
@@ -86,7 +111,11 @@ When you see a pointer, ask which object it refers to, whether the object is sti
 
 ## Scope of the C-language statements
 
-The C89 slides use integers as conditions. Zero counts as false and a nonzero value counts as true. `==` tests equality, while `=` stores a value. For example, `if (value = 0)` sets `value` to zero and then tests zero, which is false. The archived examples span several C dialects.
+C89 has no built-in Boolean type. C99 added `_Bool`. Integer conditions still use zero for false and nonzero for true. The archived code spans several C dialects, so check the language settings when you compile an older example.
+
+??? note "Case study from the slides"
+
+    The November 2025 Cloudflare incident is a reminder to check the data a program receives. A query began returning duplicate rows. The generated configuration exceeded a feature limit, and the software failed when it tried to load it. When a function consumes an array and a length, ask who checks that count and what the function should do when it exceeds the expected size. [Fall 2025 case study, pp. 23–38](../assets/materials/f25-ch08.pdf#page=23) · [Cloudflare's incident report](https://blog.cloudflare.com/18-november-2025-outage/)
 
 ## A useful connection back to foundations
 

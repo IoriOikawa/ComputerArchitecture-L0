@@ -4,30 +4,39 @@ Turn a small problem into a complete LC-3 program. Start with Fall 2025's repeat
 
 **Before you begin** Read [Chapter 3](chapter-03.md) through the instruction trace.
 
+??? note "Apply Amdahl's law to the lecture's profile"
+
+    Treat the slide's percentages as shares of a particular program's original time. Suppose 10% stays unchanged, 40% runs at 1.10× on the CPU, and 50% runs at 1.20× to 1.30× on the graphics processor. The new fraction of time is `0.10 + 0.40 / 1.10 + 0.50 / s`, where `s` is the graphics speedup. Taking the reciprocal gives about 1.14× to 1.18× for that profile. [Fall 2025 practice problem, p. 6](../assets/materials/f25-ch04.pdf#page=6) · [Amdahl's law in Chapter 2](chapter-02.md#estimate-the-whole-job-speedup)
+
 ## Plan the computation before writing instructions
 
-Find `4 × 3` by starting with a sum of zero and adding 4 three times. Store the number to add in `R1`, the remaining repetitions in `R2`, and the running sum in `R3`. This implementation expects a count from 0 through 32,767. The hardware keeps the low 16 bits of every sum. For a signed product, choose inputs whose product fits −32,768 through 32,767.
+Follow the classroom example of `5 × 4`. In the slide's coding form, `M[x3007]` holds 5 and `M[x3008]` holds 4. The program puts the number to add in `R1`, the remaining repetitions in `R2`, and the running sum in `R3`. [Fall 2025 flowchart, pp. 23–32](../assets/materials/f25-ch04.pdf#page=23) · [Completed coding form, p. 41](../assets/materials/f25-ch04.pdf#page=41)
 
-Use the five-step workflow from the lecture.
+Use the lecture's five steps to get from the problem to an executable program. [Fall 2025 workflow, pp. 21–22](../assets/materials/f25-ch04.pdf#page=21)
 
-1. **State the problem.** Produce a product by repeated addition, including the zero-repetition case.
-2. **Write the steps.** Initialize the sum and remaining count. While the count is positive, add once and decrement the count.
-3. **Choose instructions.** Use `LD` for the inputs, `ADD` for the loop body and `BRp` for the repeat decision.
-4. **Predict the state.** Write one row per iteration. Here each row after the first records the state just after the decrement.
+1. **Break down the problem.** To multiply, start at zero and add 5 four times.
+2. **Map each step to the ISA.** Load the inputs into registers, add to the running sum, and decrement the remaining count.
+3. **Write and trace the mnemonics.** Use `ADD` and a branch for the loop. Predict the register values before running it.
+4. **Encode the instructions.** Use the coding form to check a branch or a load in binary and hexadecimal.
 5. **Run and compare.** Step through the program and find the first difference between the expected and observed state.
 
 | Point in the program | `R2` remaining | `R3` sum | Condition code |
 | --- | --- | --- | --- |
-| After loading the count | 3 | 0 | P |
-| After the first decrement | 2 | 4 | P |
-| After the second decrement | 1 | 8 | P |
-| After the third decrement | 0 | 12 | Z |
+| After loading the count | 4 | 0 | P |
+| After the first decrement | 3 | 5 | P |
+| After the second decrement | 2 | 10 | P |
+| After the third decrement | 1 | 15 | P |
+| After the fourth decrement | 0 | 20 | Z |
 
-Each time you reach the repeat decision, the sum is 4 times the number of completed iterations. This relationship lets you check both registers together. A branch just after `ADD R2, R2, #-1` reads the condition codes for the remaining count. To subtract one register value from another, negate the value to subtract with `NOT` and an increment, then add the two values.
+Each time you reach the repeat decision, the sum is 5 times the number of completed iterations. A branch just after `ADD R2, R2, #-1` reads the condition codes for the remaining count. The next classroom exercise asks how to subtract a value held in a register. Flip its bits with `NOT`, add 1 to negate it, and use `ADD` to combine it with the first value. [Fall 2025 subtraction exercise, pp. 44–46](../assets/materials/f25-ch04.pdf#page=44)
+
+The lecture also asks how to move values and change where the program runs. In this lab, `ST` writes the result to a nearby address. In the lecture's `JMP R2` example, `R2` holds `x6600`, so the next fetch is at `x6600` even when the jump instruction was at `x3000`. A PC-relative branch has a shorter reach. [Fall 2025 slides, pp. 48–50](../assets/materials/f25-ch04.pdf#page=48)
 
 ## Assemble and run the example
 
 Save the following as `multiply.asm`. A name such as `LOOP` is a **label** for an address. Directives such as `.ORIG` and `.FILL` tell the assembler where to place code and what data to place with it. Chapter 5 shows how to read those directives and Chapter 6 shows how the assembler resolves the labels.
+
+The slide tests for zero after the first pass through the loop. The web program also checks before the first pass and saves the product to `RESULT`. Those two changes shift the data addresses. This version accepts a count from 0 through 32,767. The hardware keeps the low 16 bits of each sum. A signed result fits when the product is between −32,768 and 32,767.
 
 ```asm
         .ORIG x3000
@@ -40,8 +49,8 @@ LOOP    ADD  R3, R3, R1
         BRp  LOOP
 DONE    ST   R3, RESULT
         HALT
-MULTIPLICAND .FILL #4
-MULTIPLIER   .FILL #3
+MULTIPLICAND .FILL #5
+MULTIPLIER   .FILL #4
 RESULT       .BLKW #1
         .END
 ```
@@ -55,22 +64,23 @@ assembler multiply.asm
 simulator multiply.obj
 ```
 
-At the simulator prompt, enter `step in` to execute an instruction and `regs` to display the registers. Enter `break set 0x3008`, then `run` and `mem 0x300b` to inspect `RESULT`. The simulator prompt uses the `0x` prefix for hexadecimal addresses. Before `HALT`, expect `R2 = x0000`, `R3 = x000C`, and `M[x300B] = x000C`. If you change the source, assemble and load the new object file before repeating the check.
+At the simulator prompt, enter `step in` to execute an instruction and `regs` to display the registers. Enter `break set 0x3008`, then `run` and `mem 0x300b` to inspect `RESULT`. The simulator prompt uses the `0x` prefix for hexadecimal addresses. Before `HALT`, expect `R2 = x0000`, `R3 = x0014`, and `M[x300B] = x0014`. If you change the source, assemble and load the new object file before repeating the check.
 
 ## Start your Survival Kit
 
-Use this small scratchpad for the first instruction. The second row gives you room to encode the following `AND`. An LC-3 word can be read as four hexadecimal digits or sixteen binary digits.
+Use this small scratchpad for the first instruction. The slide loads from `x3007`, so the offset from `x3001` is 6. The web version loads from `x3009`, so its offset is 8. The opcode and destination register are the same. Fill in the last row for the web program's `AND`. [Fall 2025 coding form, pp. 16–18](../assets/materials/f25-ch04.pdf#page=16) · [Original encoded program, p. 41](../assets/materials/f25-ch04.pdf#page=41)
 
-| Address | Hex word | Binary fields | Assembly |
+| Address and version | Hex word | Binary fields | Assembly |
 | --- | --- | --- | --- |
-| `x3000` | `x2208` | `0010 001 000001000` | `LD R1, MULTIPLICAND` |
-| `x3001` |  |  | `AND R3, R3, #0` |
+| `x3000`, slide | `x2206` | `0010 001 000000110` | `LD R1, #6` |
+| `x3000`, web | `x2208` | `0010 001 000001000` | `LD R1, MULTIPLICAND` |
+| `x3001`, web |  |  | `AND R3, R3, #0` |
 
 For each instruction you step, record the PC before and after, the registers or memory words that changed, and the condition code. Copy an extra row for every step you want to track.
 
 | PC before | Instruction | Changed value | Condition code | PC after |
 | --- | --- | --- | --- | --- |
-| `x3000` | `LD R1, MULTIPLICAND` | `R1 = x0004` | P | `x3001` |
+| `x3000` | `LD R1, MULTIPLICAND` | `R1 = x0005` | P | `x3001` |
 | | | | | |
 
 Add instruction reference cards as you use them. In the 2024 array-sum example, apply the same approach to the register that holds the current address.
@@ -78,12 +88,14 @@ Add instruction reference cards as you use them. In the 2024 array-sum example, 
 ## Check your understanding
 
 1. Change `MULTIPLIER` to 0. What should be stored in `RESULT`? Which instruction decides to skip the body?
-2. In the original program, why is `BRp LOOP` placed just after the decrement?
+2. In the web program, why is `BRp LOOP` placed just after the decrement?
+3. Fill in the coding form for `AND R3, R3, #0` at `x3001`. What word does the assembler place there?
 
 ??? note "Answers"
 
     1. `RESULT` should contain `x0000`. `LD R2, MULTIPLIER` sets `Z`, so `BRnz DONE` goes straight to the store.
     2. The decrement sets the condition code for `R2`. If an instruction that updates the codes runs in between, the branch may test that instruction's result.
+    3. The fields are `0101 011 011 1 00000`, which give `x56E0`. The destination and source both select `R3`, and bit 5 selects the immediate zero.
 
 ## Reading order
 
@@ -93,7 +105,7 @@ Add instruction reference cards as you use them. In the 2024 array-sum example, 
 
 ## Carry one example forward
 
-Start the character-counting problem on pages 52–61 of the Fall 2025 reading. Decide which register could hold the current address, which could hold the count, and how the program will detect the end of the input. Compare your choices with [the worked program in Chapter 5](chapter-05.md#trace-a-character-count).
+The lecture ends with three flowcharts for character counting. The program gets a target character and initializes the count. It then loops over stored text, comparing each word, before it formats and prints the count. Locate the two decisions in the middle chart. One says when to stop, and the other says when to increment the count. Chapter 5 maps both decisions to branches. [Fall 2025 flowcharts, pp. 57–59](../assets/materials/f25-ch04.pdf#page=57) · [Chapter 5 worked program](chapter-05.md#trace-a-character-count)
 
 ## Practice and projects
 

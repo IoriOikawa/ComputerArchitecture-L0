@@ -50,7 +50,7 @@ Other Assignment 0 and C-project exports remain recorded as alternatives. Mixed 
 
 ## Using the archive
 
-The web chapters combine the Fall 2025 and earlier lessons with worked examples and self-checks. The reading sections on each page point to the source chapters, selected pages and practice. Search indexes the web text. Historical deadlines and classroom platforms remain visible inside the preserved originals. Known corrections are collected on the [errata page](errata.md).
+The web chapters combine the Fall 2025 and earlier lessons with worked examples and self-checks. Links beside an explanation point to the relevant PDF page. If your viewer opens the cover, use the page number in the link text. Page 1 is the cover. Each chapter's reading section links to the complete source decks and practice. Search indexes the web text. Historical deadlines and classroom platforms remain visible inside the preserved originals. Known corrections are collected on the [errata page](errata.md).
 
 ## Download inventory
 

@@ -15,7 +15,17 @@ In a stored-program machine, memory holds both instructions and data. The **prog
 | PC | The address to fetch. Fetch advances it by one word before a PC-relative instruction uses it. |
 | Condition codes | One of `N` (negative), `Z` (zero), or `P` (positive), set by instructions such as `ADD`, `AND`, `NOT`, and the data loads `LD`, `LDI` and `LDR`. |
 
-The 2024 lecture traces fetch, decode, address calculation, operand fetch, execution and result storage. Which of those actions matter depends on the instruction. An `ADD` with register operands already has its inputs in registers. A load must read its data from memory.
+### Follow the datapath during a fetch
+
+On the lecture's datapath diagram, find the PC, the memory address register (MAR), the memory data register (MDR), and the IR. The MAR tells memory which location to read. The MDR holds the word read from that location. The same connections also support writes. [Fall 2025 datapath, p. 10](../assets/materials/f25-ch03.pdf#page=10) · [2024 collection, von Neumann model, pp. 6–11](../assets/materials/f24-von-neumann.pdf#page=6)
+
+| During a fetch | Where the value goes |
+| --- | --- |
+| Select the instruction address | Copy the address in the PC to the MAR. Advance the PC so it points to the following word. |
+| Read that address | Memory supplies the instruction word to the MDR. |
+| Make the word available to decode | Copy it to the IR. The control unit can now examine its opcode and other fields. |
+
+The lecture traces six parts of the cycle, from fetching and decoding the instruction to calculating addresses, getting operands, executing and saving the result. A register-to-register `ADD` gets its operands from registers. A load calculates an address and reads data from memory. [Fall 2025 instruction cycle, p. 16](../assets/materials/f25-ch03.pdf#page=16) · [2024 collection, fetch through result, pp. 14–21](../assets/materials/f24-von-neumann.pdf#page=14)
 
 ## Find the instruction's operands
 
@@ -33,7 +43,9 @@ The signed immediate range in `ADD` is −16 through 15. For a larger constant, 
 
 Stores read a source register and write memory. `ST`, `STR` and `STI` use the same three address calculations as `LD`, `LDR` and `LDI`. A branch tests the condition codes already in the machine. `BRz` takes its target if `Z` is set. `JMP` takes its target from a register.
 
-The Fall 2025 slides compare reduced instruction set computers (RISC) with complex instruction set computers (CISC). An instruction set can expose regular instructions that each do a little work, or instructions that combine more work. That choice can affect how many instructions a program uses and how a processor implements them. Measure the entire workload to decide which design finishes it sooner.
+The instruction chart groups operations like `ADD` and `AND` together, puts loads and stores under data movement, and puts branches and service calls under control. A service call such as `TRAP x25` uses `x25` to select an entry in a table of service addresses. The handler itself starts at the address stored in the entry. `xF025` is the instruction word that requests the halt service. [Fall 2025 instruction chart, pp. 15–18](../assets/materials/f25-ch03.pdf#page=15) · [TRAP example, p. 39](../assets/materials/f25-ch03.pdf#page=39)
+
+The Fall 2025 slides compare reduced instruction set computers (RISC) with complex instruction set computers (CISC). An instruction set can expose regular instructions that each do a little work, or instructions that combine more work. That choice can affect how many instructions a program uses and how a processor implements them. Measure the entire workload to decide which design finishes it sooner. [Fall 2025 slides, pp. 44–47](../assets/materials/f25-ch03.pdf#page=44)
 
 ## Decode and trace three instructions
 
@@ -47,15 +59,30 @@ Suppose the PC starts at `x3000` and `M[x3005] = x0001`. Two possible stops sit 
 
 Decode `x127F` as `0001 001 001 1 11111`. The fields select `ADD`, destination `R1`, source `R1`, immediate mode, and the five-bit two's-complement value −1. At the branch, use the already advanced PC to compute the target. This is the same rule you used for the load.
 
+### Read the lecture's own instruction words
+
+Use the same field and address rules to read these examples from the slides.
+
+| From the slides | Decode or trace it |
+| --- | --- |
+| [ADD, pp. 28–29](../assets/materials/f25-ch03.pdf#page=28) | `x14C4` is `0001 010 011 000 100`. Bit 5 is 0, so the last three bits select register `R4`. The operation is `ADD R2, R3, R4`. |
+| [AND, p. 33](../assets/materials/f25-ch03.pdf#page=33) | The fields `0101 110 000 1 11100` encode `AND R6, R0, #-4` as `x5C3C`. The immediate `11100` sign-extends to `xFFFC`, so the mask clears the low two bits. |
+| [LD, p. 35](../assets/materials/f25-ch03.pdf#page=35) | `x2203` loads `R1` from three words beyond the PC after fetch. With `PC′ = x3017`, it reads `M[x301A]`. |
+| [BR, p. 38](../assets/materials/f25-ch03.pdf#page=38) | `x0BFE` branches on `N` or `P`. Its signed offset is −2, so the same `PC′ = x3017` gives target `x3015` if the branch is taken. |
+
+See the [instruction encoding notes](errata.md#lc-3-instruction-encodings) for the AND example's printed hexadecimal and the difference between a trap vector and its handler address.
+
 ## Check your understanding
 
 1. Rerun the trace with `M[x3005] = x0002`. Where does the PC go after the branch?
 2. Suppose the assembler puts a label at `x3010` and `M[x3010] = x4010`. What does `LEA` give you for that label? What does `LD` give you?
+3. If `R0 = x00B7`, what does the lecture's corrected `AND R6, R0, #-4` put in `R6`?
 
 ??? note "Answers"
 
     1. The addition leaves 1 in `R1` and sets `P`. The branch falls through to `x3003`.
     2. `LEA` produces `x3010`. `LD` reads the word at `x3010` and produces `x4010`.
+    3. It produces `x00B4`. The mask `xFFFC` keeps the upper fourteen bits and clears the two lowest.
 
 ## Reading order
 

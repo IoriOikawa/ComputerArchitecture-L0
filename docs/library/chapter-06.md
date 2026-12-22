@@ -6,11 +6,20 @@ Follow a symbolic program from labels to machine words, then make one LC-3 routi
 
 ## Resolve a label in two passes
 
-The assembler needs to know an address even when a branch or call refers to a label later in the file. The 2024 assembly lecture builds the **symbol table**, a mapping from each label to its address, in the first pass. It counts words as it goes. An instruction or `.FILL` takes one word, while `.BLKW` and `.STRINGZ` can take several.
+The assembler needs to know an address even when a branch or call refers to a label later in the file. In the first pass, a **location counter** starts at the address in `.ORIG`. As the assembler counts words, it records labels in a **symbol table**. An instruction or `.FILL` takes one word, while `.BLKW` and `.STRINGZ` can take several. The second pass uses that table to encode each reference. [Fall 2025 slides, pp. 15–16](../assets/materials/f25-ch06.pdf#page=15)
 
-In the second pass, the assembler uses the symbol table to encode instructions. In the program below, the call at `x3003` sees `TWICE_NEXT` at `x3006`. Its offset is `x3006 − x3004 = 2` words because `x3004` is the PC after fetch. The call encodes as `x4802`.
+The slides reuse the subtraction loop from Chapter 5+. Starting at `x3005`, pass one finds `LOOP` at `x3007` and `DATA` at `x300A`. In pass two, subtract the PC after fetch from each target address.
 
-After assembly, an LC-3 object file carries the program's machine words and their load address. **Loading** places those words in simulated memory. **Linking** resolves references across separately assembled or compiled modules. The Fall 2025 slides illustrate external symbols, whose syntax and support vary by tool. The example below keeps everything in one assembly file.
+| Instruction | Calculation in the second pass |
+| --- | --- |
+| `LEA R2, DATA` at `x3005` | `x300A − x3006 = +4`. The instruction word is `xE404`. |
+| `BRzp LOOP` at `x3008` | `x3007 − x3009 = −2`. The instruction word is `x07FE`. |
+
+Both labels produce relative offsets because these instruction formats encode an offset. [Fall 2025 worked assembly, pp. 17–29](../assets/materials/f25-ch06.pdf#page=17) · [2024 collection, Assembly programming](../assets/materials/f24-assembly.pdf)
+
+Apply the same rule to the program below. The call at `x3003` sees `TWICE_NEXT` at `x3006`. Its offset is `x3006 − x3004 = 2` words, so the call encodes as `x4802`.
+
+After assembly, an LC-3 object file carries the program's machine words and their load address. **Loading** places those words in memory. **Linking** resolves references across separately assembled or compiled modules. The lecture's hypotenuse example has a caller refer to a separately supplied square-root routine. An external symbol names that routine until the modules are put together. Support for directives such as `.EXTERNAL` varies by assembler. [Fall 2025 object files and linking, pp. 63–73](../assets/materials/f25-ch06.pdf#page=63)
 
 ## Call a routine that calls another routine
 
@@ -47,11 +56,11 @@ RESULT    .BLKW #1
 
 The first call puts `x3004` in `R7`. The nested call changes it to `x3009`. When `INCREMENT` returns there, the outer routine doubles 4, reloads `x3004`, and returns to the caller. Save the program as `calls.asm`, [assemble and load it](chapter-04.md#assemble-and-run-the-example), and stop at `x3005`. Expect `R0 = x0008`, `R6 = x4000`, and `M[x3010] = x0008`.
 
-Use a **caller-save** rule when the caller is responsible for preserving a register it needs after the call. Use a **callee-save** rule when the called routine promises to restore the register it uses. Write down the agreement before using routines written by others. A single fixed memory slot for a return address works for a routine that cannot overlap with another call to itself. A stack lets each active call keep its own saved state.
+The lecture's `2sComp` routine describes a contract in registers. The caller passes the value in `R0` and the routine returns its negation there. With a **caller-save** rule the caller preserves a register it still needs. With a **callee-save** rule the called routine restores the register it promised to preserve. A stack gives each active call its own saved state. [Fall 2025 calling conventions, pp. 48–56](../assets/materials/f25-ch06.pdf#page=48)
 
 ### Ask the system for input or output
 
-An LC-3 program can execute `TRAP` to request a service. A **trap vector** selects the entry from a table of service addresses. In the course tools, `GETC` (`TRAP x20`) reads a character into `R0`, `OUT` (`TRAP x21`) writes a character from the low byte of `R0`, and `PUTS` (`TRAP x22`) reads a zero-terminated string from the address in `R0`.
+An LC-3 program can execute `TRAP` to request a service. A **trap vector** selects the entry from a table of service addresses. `GETC` (`TRAP x20`) reads a character into `R0`. `IN` (`TRAP x23`) reads and echoes it. `OUT` (`TRAP x21`) writes a character from the low byte of `R0`. `PUTS` (`TRAP x22`) prints a zero-terminated string starting at the address in `R0`. The lecture's Hello World routine uses `LEA` to put its string address in `R0` before calling `PUTS`. [Fall 2025 trap discussion, pp. 32–35](../assets/materials/f25-ch06.pdf#page=32) · [Hello World call, pp. 45–46](../assets/materials/f25-ch06.pdf#page=45) · [Service and register notes](errata.md#lc-3-services-and-stack-register)
 
 A device can also raise an **interrupt**, for example when a keyboard has input. The machine decides when to service a pending interrupt. A trap request starts with an instruction in your program. For details of how the system saves and restores state, use the LC-3 reference for your simulator's ISA version.
 
@@ -64,7 +73,13 @@ An **abstract data type** specifies the operations and their effects. You can te
 | Stack | Most recently added item, or last in, first out (LIFO) | The first pop returns 35. |
 | Queue | Earliest remaining item, or first in, first out (FIFO) | The first removal returns 21. |
 
-Both can use a fixed-size array. Reject a removal when the structure is empty and an insertion when it is full. A queue can reuse freed cells by wrapping at the end. One design keeps the index of the first item and the number of items. In a capacity-three queue with first index 2 and one item, the next insertion goes in slot `(2 + 1) mod 3 = 0`.
+Both can use a fixed-size array. Reject a removal when the structure is empty and an insertion when it is full. The slides' five-entry stack starts with `R6 = x4000` and grows toward smaller addresses. Its first push writes to `x3FFF` and its fifth writes to `x3FFB`. With the stack full, reject a sixth push. An empty stack cannot be popped. [Fall 2025 stack protocol, pp. 95–106](../assets/materials/f25-ch06.pdf#page=95)
+
+### Wrap the queue's rear pointer
+
+The written queue protocol uses `x8000` through `x8005`. Its `FRONT` points just before the oldest item, and `REAR` points to the newest. Equal pointers mean the queue is empty. An insertion first calculates the next `REAR`, wrapping from `x8005` to `x8000`. If that candidate equals `FRONT`, the queue is full. The protocol leaves one of its six cells unused so the two cases stay distinct.
+
+Use the state on page 109 with `FRONT = x8001` and `REAR = x8005`. Inserting 20 puts it at `x8000`. A second insertion would put the rear at `x8001`, so the routine rejects it as full. The next removal still reads `x8002`, whose value is 23. [Fall 2025 queue layout, p. 109](../assets/materials/f25-ch06.pdf#page=109) · [Wrap and full/empty tests, pp. 116–121](../assets/materials/f25-ch06.pdf#page=116) · [Diagram note](errata.md#lc-3-services-and-stack-register)
 
 In the LC-3 calculator project, the data stack holds operands. Push 2, push 3, then apply addition by popping both and pushing 5. The program can use a separate call stack to save return addresses and registers while it does that work.
 

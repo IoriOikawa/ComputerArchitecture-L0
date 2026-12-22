@@ -14,7 +14,7 @@ A bit has two values, 0 and 1. A group of four bits can be written as one hexade
 | Eight-bit signed two's complement | `65`, because the highest bit is 0 |
 | ASCII character code | The letter A |
 
-The same pattern can carry different meanings. The operation and the context tell you which interpretation to use. LC-3 examples use one 16-bit word for each ASCII character. The zero word `x0000` can mark the end of a string.
+The same pattern can carry different meanings. The operation and the context tell you which interpretation to use. ASCII uses seven bits. Our LC-3 examples place one character in the low bits of a 16-bit word. The zero word `x0000` can mark the end of a string. [2024 collection, Data representation III, pp. 4–7](../assets/materials/f24-representation-3.pdf#page=4)
 
 ## Keep track of width and signed values
 
@@ -22,9 +22,11 @@ With four bits, unsigned values run from 0 to 15. In **two's complement**, the h
 
 To encode −3, start from `0011` and flip the bits to `1100`. Add 1 to get `1101`. To keep its value when widening it to eight bits, copy the sign bit into the extra positions, giving `11111101`. This is **sign extension**.
 
+The lecture widens both 4 and −4. The four-bit pattern `0100` becomes `00000100`, while `1100` becomes `11111100`. In both cases the extra bits copy the sign bit and the signed value stays the same. [2024 collection, Data representation I, pp. 22–29](../assets/materials/f24-representation-1.pdf#page=22) · [Data representation II, pp. 4–7](../assets/materials/f24-representation-2.pdf#page=4)
+
 Four-bit addition keeps the low four bits. For `0111 + 0001`, the result is `1000`. This represents 8 as unsigned. As signed numbers, 7 + 1 exceeds the largest representable value, so the operation has signed overflow. The carry out of the high bit is a separate fact.
 
-You will use bitwise operations to examine individual bits. For example, `1011 AND 0011 = 0011` keeps only the two lowest bits. In Chapter 5, a mask like this lets you test a bit without interpreting the whole word as a number.
+The lecture uses the mask `00001111` to keep the low four bits of `11000101`. The result of AND is `00000101`. This gives you a way to test bits without interpreting the whole word as a number. The same idea appears in the [LC-3 bit-counting assignment](../assets/materials/f24-hw4.pdf). [2024 collection, Data representation II, pp. 13–16](../assets/materials/f24-representation-2.pdf#page=13)
 
 ## Compute a bit and remember it
 
@@ -37,9 +39,11 @@ You will use bitwise operations to examine individual bits. For example, `1011 A
 | 1 | 0 | 1 | 0 |
 | 1 | 1 | 0 | 1 |
 
-A **multiplexer** uses a select signal to choose one of several inputs. A processor can use one to pick a register value or an immediate value encoded in the instruction. A **register** holds a word across clock cycles. Its write control determines when it takes a new value. A collection of registers and combinational logic can implement a **state machine**, where the current state and inputs determine the next state.
+A **full adder** also accepts a carry from the column to its right. With input bits 1 and 0 and a carry-in of 1, it produces sum bit 0 and carry-out 1 because `1 + 0 + 1 = 10` in binary. The opening Fall 2025 quiz builds XOR out of AND, OR and NOT. Express the sum bit as `(A AND NOT B) OR (NOT A AND B)`. [2024 collection, Digital logic I, pp. 16–18](../assets/materials/f24-digital-logic-1.pdf#page=16) · [Fall 2025 opening quiz, pp. 23–24](../assets/materials/f25-ch00.pdf#page=23)
 
-Main memory extends the storage idea to many numbered locations. With four address bits you can select `2^4 = 16` locations. If each holds 8 bits, the total capacity is 128 bits or 16 eight-bit bytes. Address width determines how many locations you can select. Word width determines how much each location holds.
+A **multiplexer (MUX)** uses a select signal to choose one of several inputs. A processor can use one to pick a register value or an immediate value encoded in the instruction. A **register** holds a word across clock cycles. Its write control determines when it takes a new value. Registers and combinational logic can implement a **state machine**, where the current state and inputs determine the next state. [2024 collection, Digital logic I, pp. 13–15](../assets/materials/f24-digital-logic-1.pdf#page=13) · [Registers and write control, pp. 27–29](../assets/materials/f24-digital-logic-1.pdf#page=27)
+
+Main memory extends this idea to numbered locations. In the lecture's memory diagram, two address bits give the decoder four rows to select. Each row has three bits, so the illustrated memory holds 12 bits. A design with four address bits and eight bits per row would hold 16 eight-bit bytes. This is the difference between address width and the width of a stored word. [2024 collection, Digital logic II, pp. 4–7](../assets/materials/f24-digital-logic-2.pdf#page=4)
 
 ## Check your understanding
 
